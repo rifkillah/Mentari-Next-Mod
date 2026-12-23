@@ -4,9 +4,9 @@
   # MENTARI MOD
   ### *Manajemen Terpadu Pembelajaran Daring*
   
-  [![GitHub issues](https://img.shields.io/github/issues/Lukman754/mentari-unpam?color=green&style=for-the-badge)](https://github.com/Lukman754/mentari-unpam/issues)
-  [![GitHub stars](https://img.shields.io/github/stars/Lukman754/mentari-unpam?style=for-the-badge)](https://github.com/Lukman754/mentari-unpam/stargazers)
-  [![GitHub license](https://img.shields.io/github/license/Lukman754/mentari-unpam?style=for-the-badge)](https://github.com/Lukman754/mentari-unpam)
+  [![GitHub issues](https://img.shields.io/github/issues/rifkillah/Mentari-Next-Mod-?color=green&style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-/issues)
+  [![GitHub stars](https://img.shields.io/github/stars/rifkillah/Mentari-Next-Mod-?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-/stargazers)
+  [![GitHub license](https://img.shields.io/github/license/rifkillah/Mentari-Next-Mod-?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-)
 </div>
 
 ## Tentang MENTARI
@@ -22,8 +22,8 @@
 ## 📦 Download
 
 <p align="center">
-   <a href="https://github.com/lukman754/Mentari-Unpam/releases/download/v2.0/Mentari-Unpam-v2.0.zip" style="display: block; width: 60%;">
-    <img src="https://img.shields.io/badge/⬇%20Download-Mentari%20Mod%20v2.0-00C853?style=for-the-badge&logo=github&logoColor=white"/>
+   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/releases/download/v2.0/Mentari-Next-Mod-v2.0.zip" style="display: block; width: 60%;">
+    <img src="https://img.shields.io/badge/⬇%20Download-Mentari%20Next%20Mod%20v2.0-00C853?style=for-the-badge&logo=github&logoColor=white"/>
   </a>
 </p>
 
@@ -50,7 +50,7 @@
 4️. Pilih "Extensions"
 5️. Aktifkan "Developer Mode"
 6️. Klik "+ (from .zip/.crx/.user.js)"
-7️. Pilih file Mentari od.zip
+7️. Pilih file Mentari-Next-Mod-v2.0.zip
 8️. Refresh halaman MENTARI
 ```
 
