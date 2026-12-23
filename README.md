@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://github.com/user-attachments/assets/bc206a62-4b37-4064-a1af-872e7a157463" width="200" alt="MENTARI Logo">
   
-  # MENTARI MOD
+  # MENTARI NEXT (MOD)
   ### *Manajemen Terpadu Pembelajaran Daring*
   
   [![GitHub issues](https://img.shields.io/github/issues/rifkillah/Mentari-Next-Mod-?color=green&style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-/issues)
@@ -13,7 +13,7 @@
 
 **MENTARI** (_Manajemen Terpadu Pembelajaran Daring_) adalah platform pembelajaran digital modern yang dirancang untuk menggantikan [e-learning.unpam.ac.id](https://e-learning.unpam.ac.id). Platform ini menawarkan pengalaman belajar yang lebih intuitif, efisien, dan menyenangkan bagi civitas akademika Universitas Pamulang.
 
-**MENTARI MOD** hadir sebagai ekstensi browser yang memperkaya platform ini dengan berbagai fitur tambahan untuk memaksimalkan produktivitas dalam pembelajaran daring.
+**MENTARI NEXT (MOD)** hadir sebagai ekstensi browser yang memperkaya platform ini dengan berbagai fitur tambahan untuk memaksimalkan produktivitas dalam pembelajaran daring.
 
 <div align="center">
   <img width="1920" height="887" alt="{9292697D-E7C6-449D-839F-CCAC2C95D736}" src="https://github.com/user-attachments/assets/44c82042-ae47-447c-aef1-ab86b9926409" />
@@ -22,8 +22,8 @@
 ## 📦 Download
 
 <p align="center">
-   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/releases/download/v2.0/Mentari-Next-Mod-v2.0.zip" style="display: block; width: 60%;">
-    <img src="https://img.shields.io/badge/⬇%20Download-Mentari%20Next%20Mod%20v2.0-00C853?style=for-the-badge&logo=github&logoColor=white"/>
+   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/releases/download/v2.0/Mentari-Next-Mod.zip" style="display: block; width: 60%;">
+    <img src="https://img.shields.io/badge/⬇%20Download-Mentari%20Next%20(Mod)-00C853?style=for-the-badge&logo=github&logoColor=white"/>
   </a>
 </p>
 
@@ -50,7 +50,7 @@
 4️. Pilih "Extensions"
 5️. Aktifkan "Developer Mode"
 6️. Klik "+ (from .zip/.crx/.user.js)"
-7️. Pilih file Mentari-Next-Mod-v2.0.zip
+7️. Pilih file Mentari-Next-Mod.zip
 8️. Refresh halaman MENTARI
 ```
 
