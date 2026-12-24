@@ -1,6 +1,6 @@
 (() => {
-  // Fitur tambahan: Riwayat Forum, Kuis & Evaluasi, Ujian, Mata Kuliah,
-  // Rekap Tugas (.doc), Lembar Jawaban, dan Auto-Pilot antrean.
+  // Fitur tambahan: Riwayat Forum, Ujian, Rekap (.doc), Lembar Jawaban,
+  // dan Auto-Pilot antrean (tombol di tab Tugas).
   if (window.MentariModern) return;
 
   const AP_KEY = "mentari_autopilot_queue_v1";
@@ -10,8 +10,7 @@
   let riwayatLoading = false;
   let riwayatError = "";
   let riwayatGroups = [];
-  let modernSection = "kuis";
-  let kuisFilter = "all";
+  let modernSection = "ujian";
   let stylesInjected = false;
   let apAdvancing = false;
 
@@ -80,18 +79,6 @@
   const isQuizType = (kt) => kt === "PRE_TEST" || kt === "POST_TEST";
   const isKuesionerType = (kt) => kt === "KUESIONER" || kt === "QUESIONER";
   const isForumType = (kt) => kt === "FORUM_DISKUSI";
-  const isMaterialType = (kt) =>
-    [
-      "BUKU_ISBN",
-      "VIDEO_AJAR",
-      "POWER_POINT",
-      "ARTIKEL_RISET",
-      "MATERI_LAINNYA",
-      "MATERI",
-      "VIDEO",
-      "PDF",
-      "DOKUMEN",
-    ].includes(kt);
 
   const itemUrl = (row) => {
     const { course, section, sub, kt } = row;
@@ -339,24 +326,7 @@
     el.innerHTML = html;
   }
 
-  // ===== Kuis & Evaluasi =====
-  function collectKuis() {
-    return listCoursesWithSubs()
-      .filter((r) => isQuizType(r.kt) || isKuesionerType(r.kt))
-      .map((r) => ({
-        ...r,
-        url: itemUrl(r),
-        kind: isKuisTypeLabel(r.kt),
-      }));
-  }
-
-  function isKuisTypeLabel(kt) {
-    if (kt === "PRE_TEST") return "Pre-Test";
-    if (kt === "POST_TEST") return "Post-Test";
-    if (kt === "KUESIONER" || kt === "QUESIONER") return "Kuesioner";
-    return kt || "Evaluasi";
-  }
-
+  // ===== Ujian =====
   function collectUjian() {
     const rows = [];
     getCourses().forEach((c) => {
@@ -398,61 +368,7 @@
     return rows;
   }
 
-  // ===== Mata Kuliah =====
-  function collectCoursesList() {
-    return getCourses().map((c) => {
-      const sections = c.data || [];
-      let lastCompleted = 0;
-      let maxSort = 0;
-      sections.forEach((s, idx) => {
-        const sortVal = typeof s.sort === "number" ? s.sort : idx + 1;
-        if (sortVal > maxSort) maxSort = sortVal;
-        const hasDoneKuesioner = (s.sub_section || []).some(
-          (i) =>
-            (i.kode_template === "KUESIONER" || i.tipe === "QUESIONER") &&
-            i.completion === true,
-        );
-        if (hasDoneKuesioner && sortVal > lastCompleted) lastCompleted = sortVal;
-      });
-      const totalSorts = maxSort || sections.length || 0;
-      const progress = totalSorts
-        ? Math.round((lastCompleted / totalSorts) * 100)
-        : 0;
-      const materials = [];
-      sections.forEach((s) => {
-        (s.sub_section || []).forEach((sub) => {
-          const kt = String(sub.kode_template || sub.tipe || "").trim().toUpperCase();
-          if (isQuizType(kt) || isForumType(kt) || isKuesionerType(kt)) return;
-          if (!isMaterialType(kt) && !sub.link && !sub.file) return;
-          const row = {
-            course: c,
-            courseTitle: courseTitle(c),
-            courseCode: c.kode_course || "",
-            section: s,
-            sectionName: s.nama_section || "Pertemuan",
-            sectionCode: s.kode_section || "",
-            sub,
-            kt,
-            title: sub.judul || sub.nama_sub_section || kt || "Materi",
-            done: sub.completion === true,
-          };
-          materials.push({ ...row, url: itemUrl(row) });
-        });
-      });
-      return {
-        course: c,
-        title: courseTitle(c),
-        code: c.kode_course || "",
-        progress,
-        lastCompleted,
-        totalSorts,
-        materials,
-        url: `https://mentari.unpam.ac.id/u-courses/${encodeURIComponent(c.kode_course || "")}`,
-      };
-    });
-  }
-
-  // ===== Alat: unduh dokumen & lembar jawaban =====
+    // ===== Dokumen: rekap & lembar jawaban =====
   function downloadDoc(filename, bodyHtml) {
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(filename)}</title>
       <style>
@@ -523,6 +439,42 @@
       });
     });
     downloadDoc(`Rekap-Tugas-Forum-${new Date().toISOString().slice(0, 10)}.doc`, body);
+  }
+
+  function buildKuisRekapDoc() {
+    const rows = listCoursesWithSubs().filter(
+      (r) => isQuizType(r.kt) || isKuesionerType(r.kt),
+    );
+    const groups = new Map();
+    rows.forEach((r) => {
+      if (!groups.has(r.courseCode)) {
+        groups.set(r.courseCode, {
+          title: r.courseTitle,
+          code: r.courseCode,
+          items: [],
+        });
+      }
+      const kind = isQuizType(r.kt)
+        ? r.kt === "PRE_TEST"
+          ? "Pre-Test"
+          : "Post-Test"
+        : "Kuesioner";
+      groups.get(r.courseCode).items.push({ ...r, kind });
+    });
+    let body = `<div class="kop"><div class="y">YAYASAN SASMITA JAYA</div><div class="u">UNIVERSITAS PAMULANG</div><div>Rekap Kuis & Evaluasi</div></div>
+      <p class="muted">Nama: ${esc(currentName() || "-")} &nbsp;|&nbsp; NIM: ${esc(currentNim() || "-")} &nbsp;|&nbsp; Dicetak: ${esc(new Date().toLocaleString("id-ID"))}</p>`;
+    if (!groups.size) {
+      body += `<p>Belum ada data kuis atau evaluasi.</p>`;
+    }
+    groups.forEach((g) => {
+      body += `<h2>${esc(g.title)} <span class="muted">(${esc(g.code)})</span></h2>`;
+      body += `<table><thead><tr><th>Pertemuan</th><th>Jenis</th><th>Judul</th><th>Status</th></tr></thead><tbody>`;
+      g.items.forEach((item) => {
+        body += `<tr><td>${esc(item.sectionName)}</td><td>${esc(item.kind)}</td><td>${esc(item.title)}</td><td>${item.done ? "Selesai" : "Belum"}</td></tr>`;
+      });
+      body += `</tbody></table>`;
+    });
+    downloadDoc(`Rekap-Kuis-Evaluasi-${new Date().toISOString().slice(0, 10)}.doc`, body);
   }
 
   function openAnswerSheet(variant) {
@@ -710,68 +662,14 @@
   }
 
   // ===== Render tab Modern =====
-  function renderKuisSection() {
-    const all = collectKuis();
-    const pending = all.filter((i) => !i.done);
-    const done = all.filter((i) => i.done);
-    const filtered =
-      kuisFilter === "pending" ? pending : kuisFilter === "done" ? done : all;
-    const ap = getAp();
-    let html = `
-      <div class="mn-card">
-        <div class="mn-card-title">${ico("quiz", 13)} Kuis & Evaluasi <span class="mn-chip">${all.length} item</span></div>
-        <div class="mn-card-meta">${pending.length} belum selesai • ${done.length} selesai</div>
-        <div class="mn-pills">
-          <button type="button" class="mn-pill ${kuisFilter === "all" ? "active" : ""}" data-mn-kuis-filter="all">Semua (${all.length})</button>
-          <button type="button" class="mn-pill ${kuisFilter === "pending" ? "active" : ""}" data-mn-kuis-filter="pending">Belum (${pending.length})</button>
-          <button type="button" class="mn-pill ${kuisFilter === "done" ? "active" : ""}" data-mn-kuis-filter="done">Selesai (${done.length})</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
-          <button type="button" class="mn-link-btn primary" data-mn-action="start-autopilot" ${pending.length ? "" : "disabled"}>${ico("play", 11)} Mulai Auto-Pilot (${pending.length})</button>
-          ${
-            ap
-              ? `<button type="button" class="mn-link-btn" data-mn-action="stop-autopilot">Stop Auto-Pilot</button>`
-              : ""
-          }
-        </div>
-        <p class="mn-hint" style="margin-top:6px;">Auto-Pilot membuka kuis/kuesioner yang belum selesai satu per satu. Kuis dijawab dengan AI, kuesioner memilih "Ya".</p>
-      </div>
-    `;
-    if (!filtered.length) {
-      html += `<div class="mn-empty">Tidak ada item pada filter ini.</div>`;
-      return html;
-    }
-    filtered.forEach((item) => {
-      const statusCls = item.done ? "done" : "todo";
-      html += `
-        <div class="mn-row">
-          <div class="mn-row-main">
-            <div class="mn-row-title">${esc(item.title)}</div>
-            <div class="mn-row-meta">${esc(item.courseTitle)} • ${esc(item.sectionName)}</div>
-            <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;">
-              <span class="mn-chip">${esc(item.kind)}</span>
-              <span class="mn-chip ${statusCls}">${item.done ? "Selesai" : "Belum"}</span>
-            </div>
-          </div>
-          ${
-            item.url && !item.done
-              ? `<a class="mn-link-btn primary" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ${ico("external", 11)}</a>`
-              : item.done
-                ? `<span class="mn-chip done">${ico("check", 11)} Selesai</span>`
-                : ""
-          }
-        </div>
-      `;
-    });
-    return html;
-  }
-
   function renderUjianSection() {
     const exams = collectUjian();
     if (!exams.length) {
       return `<div class="mn-empty">Belum ada section UTS/UAS terdeteksi pada mata kuliah aktif.</div>`;
     }
-    let html = `<div class="mn-card"><div class="mn-card-title">${ico("doc", 13)} Ujian (UTS/UAS) <span class="mn-chip">${exams.length} section</span></div><p class="mn-hint">Daftar diambil dari section UTS/UAS di data mata kuliah. Tombol Lembar Jawaban membuka lembar cetak dengan kop UNPAM.</p></div>`;
+    const allItems = exams.flatMap((ex) => ex.items || []);
+    const doneCount = allItems.filter((i) => i.done).length;
+    let html = `<div class="mn-card"><div class="mn-card-title">${ico("doc", 13)} Ujian (UTS/UAS) <span class="mn-chip">${exams.length} section</span> <span class="mn-chip">${doneCount}/${allItems.length} selesai</span></div><p class="mn-hint">Daftar diambil dari section UTS/UAS di data mata kuliah. Lembar Jawaban tersedia di menu Dokumen.</p></div>`;
     exams.forEach((ex) => {
       html += `<div class="mn-card"><div class="mn-card-title">${esc(ex.courseTitle)} <span class="mn-chip">${esc(ex.period)}</span></div><div class="mn-card-meta">${esc(ex.sectionName)}</div>`;
       if (!ex.items.length) {
@@ -789,50 +687,22 @@
           </div>
         `;
       });
-      html += `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button type="button" class="mn-link-btn" data-mn-action="sheet-lined">${ico("doc", 11)} Lembar Jawaban (Bergaris)</button><button type="button" class="mn-link-btn" data-mn-action="sheet-plain">${ico("doc", 11)} Lembar Jawaban (Polos)</button></div></div>`;
+            html += `</div>`;
     });
     return html;
   }
 
-  function renderCoursesSection() {
-    const courses = collectCoursesList();
-    if (!courses.length) return `<div class="mn-empty">Belum ada data mata kuliah.</div>`;
-    let html = `<div class="mn-card"><div class="mn-card-title">${ico("book", 13)} Mata Kuliah <span class="mn-chip">${courses.length} matkul</span></div><p class="mn-hint">Daftar mata kuliah dan materi yang bisa dibuka atau diunduh.</p></div>`;
-    courses.forEach((c) => {
-      html += `
-        <div class="mn-card">
-          <div class="mn-card-title">${esc(c.title)} <span class="mn-chip">${c.progress}%</span></div>
-          <div class="mn-card-meta">${esc(c.code)} • Pertemuan ${c.lastCompleted || 0}/${c.totalSorts || 0}</div>
-          <a class="mn-link-btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Buka Kelas ${ico("external", 11)}</a>
-          ${
-            c.materials.length
-              ? c.materials
-                  .map(
-                    (m) => `
-              <div class="mn-row">
-                <div class="mn-row-main">
-                  <div class="mn-row-title">${esc(m.title)}</div>
-                  <div class="mn-row-meta">${esc(m.sectionName)} • ${esc(m.kt || "Materi")}</div>
-                </div>
-                ${m.url ? `<a class="mn-link-btn" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">Buka ${ico("external", 11)}</a>` : ""}
-              </div>`,
-                  )
-                  .join("")
-              : `<div class="mn-card-meta" style="margin-top:6px;">Belum ada materi yang bisa ditampilkan.</div>`
-          }
-        </div>
-      `;
-    });
-    return html;
-  }
-
-  function renderAlatSection() {
-    const ap = getAp();
+  function renderDokumenSection() {
     return `
       <div class="mn-card">
         <div class="mn-card-title">${ico("doc", 13)} Rekap Tugas Forum</div>
         <p class="mn-hint">Mengunduh rekap forum diskusi semua mata kuliah (judul, pertemuan, topik, tautan) sebagai file Word (.doc).</p>
-        <button type="button" class="mn-link-btn primary" data-mn-action="download-rekap" style="margin-top:8px;">${ico("download", 11)} Unduh Rekap (.doc)</button>
+        <button type="button" class="mn-link-btn primary" data-mn-action="download-rekap" style="margin-top:8px;">${ico("download", 11)} Unduh Rekap Forum (.doc)</button>
+      </div>
+      <div class="mn-card">
+        <div class="mn-card-title">${ico("doc", 13)} Rekap Kuis & Evaluasi</div>
+        <p class="mn-hint">Mengunduh status Pre-Test, Post-Test, dan Kuesioner semua mata kuliah sebagai file Word (.doc).</p>
+        <button type="button" class="mn-link-btn" data-mn-action="download-rekap-kuis" style="margin-top:8px;">${ico("download", 11)} Unduh Rekap Kuis (.doc)</button>
       </div>
       <div class="mn-card">
         <div class="mn-card-title">${ico("doc", 13)} Lembar Jawaban UNPAM</div>
@@ -844,17 +714,6 @@
           <button type="button" class="mn-link-btn" data-mn-action="sheet-plain">${ico("doc", 11)} Kop Polos</button>
         </div>
       </div>
-      <div class="mn-card">
-        <div class="mn-card-title">${ico("bolt", 13)} Auto-Pilot Kuis & Evaluasi</div>
-        <p class="mn-hint">Antrean dijalankan dari daftar Kuis & Evaluasi. Saat aktif, panel kecil muncul di halaman kuis/kuesioner.</p>
-        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-          ${
-            ap
-              ? `<button type="button" class="mn-link-btn" data-mn-action="stop-autopilot">Stop Auto-Pilot (${ap.items.length} item)</button>`
-              : `<span class="mn-chip">Auto-Pilot tidak aktif</span>`
-          }
-        </div>
-      </div>
     `;
   }
 
@@ -863,20 +722,16 @@
     const el = sr?.getElementById("modern-tab-tab");
     if (!el) return;
     injectStyles();
-    const section = modernSection;
-    let body = "";
-    if (section === "kuis") body = renderKuisSection();
-    else if (section === "ujian") body = renderUjianSection();
-    else if (section === "matkul") body = renderCoursesSection();
-    else body = renderAlatSection();
+    const section = modernSection === "dokumen" ? "dokumen" : "ujian";
+    modernSection = section;
+    const body = section === "dokumen" ? renderDokumenSection() : renderUjianSection();
     el.innerHTML = `
       <div class="mn-wrap">
         <div class="mn-pills" role="group" aria-label="Menu fitur modern">
-          <button type="button" class="mn-pill ${section === "kuis" ? "active" : ""}" data-mn-section="kuis">Kuis & Evaluasi</button>
           <button type="button" class="mn-pill ${section === "ujian" ? "active" : ""}" data-mn-section="ujian">Ujian</button>
-          <button type="button" class="mn-pill ${section === "matkul" ? "active" : ""}" data-mn-section="matkul">Mata Kuliah</button>
-          <button type="button" class="mn-pill ${section === "alat" ? "active" : ""}" data-mn-section="alat">Alat</button>
+          <button type="button" class="mn-pill ${section === "dokumen" ? "active" : ""}" data-mn-section="dokumen">Dokumen</button>
         </div>
+
         ${body}
       </div>
     `;
@@ -889,7 +744,7 @@
     host.addEventListener("click", (e) => {
       const path = typeof e.composedPath === "function" ? e.composedPath() : [];
       const target = (path[0] && path[0].closest ? path[0] : e.target)?.closest?.(
-        "[data-mn-action],[data-mn-section],[data-mn-kuis-filter]",
+        "[data-mn-action],[data-mn-section]",
       );
       if (!target) return;
       e.stopPropagation();
@@ -899,26 +754,18 @@
         loadRiwayat(true);
         return;
       }
-      if (action === "start-autopilot") {
-        const pending = collectKuis().filter((i) => !i.done && i.url);
-        startAutopilot(
-          pending.map((i) => ({
-            title: i.title,
-            courseTitle: i.courseTitle,
-            kind: i.kind,
-            url: i.url,
-            type: isKuesionerType(i.kt) ? "kuesioner" : "quiz",
-          })),
-        );
-        return;
-      }
-      if (action === "stop-autopilot") {
-        stopAutopilot();
-        return;
-      }
       if (action === "download-rekap") {
         ctx?.Utils?.toast?.("Menyiapkan rekap tugas forum...");
         buildForumRekapDoc().catch(() => ctx?.Utils?.toast?.("Gagal membuat rekap."));
+        return;
+      }
+      if (action === "download-rekap-kuis") {
+        ctx?.Utils?.toast?.("Menyiapkan rekap kuis & evaluasi...");
+        try {
+          buildKuisRekapDoc();
+        } catch (_) {
+          ctx?.Utils?.toast?.("Gagal membuat rekap kuis.");
+        }
         return;
       }
       if (action === "sheet-lined" || action === "sheet-plain") {
@@ -928,12 +775,6 @@
       const section = target.getAttribute("data-mn-section");
       if (section) {
         modernSection = section;
-        renderModern();
-        return;
-      }
-      const kf = target.getAttribute("data-mn-kuis-filter");
-      if (kf) {
-        kuisFilter = kf;
         renderModern();
       }
     });
@@ -972,6 +813,28 @@
     }
   }
 
+  function startAutopilotPending() {
+    const pending = listCoursesWithSubs()
+      .filter((r) => (isQuizType(r.kt) || isKuesionerType(r.kt)) && !r.done)
+      .map((r) => ({
+        title: r.title,
+        courseTitle: r.courseTitle,
+        kind: isQuizType(r.kt)
+          ? r.kt === "PRE_TEST"
+            ? "Pre-Test"
+            : "Post-Test"
+          : "Kuesioner",
+        url: itemUrl(r),
+        type: isKuesionerType(r.kt) ? "kuesioner" : "quiz",
+      }))
+      .filter((i) => i.url);
+    if (!pending.length) {
+      ctx?.Utils?.toast?.("Tidak ada kuis atau kuesioner yang belum selesai.");
+      return;
+    }
+    startAutopilot(pending);
+  }
+
   window.MentariModern = {
     init(context) {
       ctx = context;
@@ -982,5 +845,9 @@
     onTabChange,
     renderHud,
     loadRiwayat,
+    startAutopilotPending,
+    stopAutopilot,
+    isAutoPilotActive: () => Boolean(getAp()?.active),
+    getAutoPilotState: getAp,
   };
 })();

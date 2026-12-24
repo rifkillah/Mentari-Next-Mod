@@ -1464,7 +1464,7 @@
         <div class="header-brand">
           <img class="popup-logo-img" alt="Mentari Next (Mod)" />
           <span class="popup-title">Mentari Next (Mod)</span>
-          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.3")}</span>
+          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.4")}</span>
         </div>
         <div class="header-actions">
           <button type="button" id="panel-guide-btn" class="icon-btn" title="Buku Panduan" aria-label="Buka Panduan" aria-pressed="false">${icon("help", 16)}</button>

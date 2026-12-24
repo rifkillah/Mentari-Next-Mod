@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
-  "version": "1.3",
-  "description": "Tingkatkan belajar di MENTARI UNPAM: forum, riwayat, asisten AI, auto-pilot kuis, ujian, presensi, dan point KAK SISPEMA.",
+  "version": "1.4",
+  "description": "Perbaikan fitur MENTARI UNPAM: forum, riwayat, asisten AI, auto-pilot kuis, ujian, dokumen, presensi, dan point KAK.",
   "permissions": ["scripting", "activeTab"],
   "browser_specific_settings": {
     "gecko": {

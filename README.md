@@ -23,8 +23,8 @@
 
 - **Panel asisten** dengan tab Tugas, Riwayat, Modern, Kelas, Notif, dan Atur, plus Buku Panduan.
 - **Riwayat Forum**: topik dan balasan forum yang kamu kirim, per mata kuliah.
-- **Kuis & Evaluasi**: daftar kuis/kuesioner dan **Auto-Pilot** untuk membuka yang belum selesai satu per satu.
-- **Ujian (UTS/UAS)**, **Mata Kuliah** beserta materi, **Rekap Tugas Forum (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
+- **Auto-Pilot**: tombol di tab Tugas untuk membuka kuis/kuesioner yang belum selesai satu per satu.
+- **Ujian (UTS/UAS)** di tab Modern, serta menu **Dokumen**: **Rekap Tugas Forum (.doc)**, **Rekap Kuis & Evaluasi (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
 - **Thinking Level AI** dan pilihan model Gemini terbaru.
 - **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
 - **Forum**: baca topik, balas langsung dari panel, dan salin topik.

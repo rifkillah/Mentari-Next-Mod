@@ -1,5 +1,17 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.4 — Rapikan fitur duplikat
+- Hapus submenu **Kuis & Evaluasi** dan **Mata Kuliah** di tab Modern karena fungsinya sudah ada di tab Tugas.
+- Pindahkan **Auto-Pilot** ke tombol di tab Tugas (mulai/stop antrean kuis dan kuesioner yang belum selesai).
+- Hapus tombol Lembar Jawaban yang dobel di kartu Ujian; Lembar Jawaban cukup di menu Dokumen.
+- Tambah **Rekap Kuis & Evaluasi (.doc)** di menu Dokumen.
+- Tab Modern sekarang berisi menu **Ujian** dan **Dokumen**.
+- Progres Ujian menampilkan jumlah item selesai/total.
+
+### Catatan rilis ini
+- Versi: `1.4`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.3 — Riwayat Forum dan fitur Mentari Mod v2.3.0
 
 ### Riwayat Forum

@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = "1.3";
+  const APP_VERSION = "1.4";
   console.log("Mentari Next (Mod) Token script loaded.");
 
   const FALLBACK_MODELS = [
@@ -501,7 +501,10 @@
             ${ico("tasks", 15)}
             <span id="forum-summary-text">${list.length ? "Memuat status..." : "Belum ada data mata kuliah"}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="forum-autopilot-btn" class="btn btn-sm" data-action="toggle-autopilot" title="Mulai atau hentikan Auto-Pilot kuis dan kuesioner yang belum selesai">
+              ${ico("bolt", 13)}<span>${window.MentariModern?.isAutoPilotActive?.() ? "Stop Auto-Pilot" : "Auto-Pilot"}</span>
+            </button>
             <button type="button" id="copy-schedule-btn" class="btn btn-sm" data-action="copy-schedule" title="Salin jadwal dan tugas yang belum selesai">
               ${ico("copy", 13)}<span>Salin Jadwal</span>
             </button>
@@ -1076,6 +1079,19 @@
         if (action === "copy-schedule") {
           e.stopPropagation();
           Utils.copy(this.buildScheduleText(), "Jadwal dan tugas disalin");
+          return;
+        }
+
+        if (action === "toggle-autopilot") {
+          e.stopPropagation();
+          const mm = window.MentariModern;
+          if (mm?.isAutoPilotActive?.()) {
+            mm.stopAutopilot?.();
+            const label = actionEl.querySelector("span");
+            if (label) label.textContent = "Auto-Pilot";
+          } else {
+            mm?.startAutopilotPending?.();
+          }
           return;
         }
 
