@@ -6,7 +6,7 @@
   "permissions": ["scripting", "activeTab"],
   "browser_specific_settings": {
     "gecko": {
-      "id": "mentari-next-mod@lukman754.github.io",
+      "id": "mentari-next-mod@rifkillah.github.io",
       "strict_min_version": "109.0"
     },
     "gecko_android": {

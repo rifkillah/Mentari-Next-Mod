@@ -18,7 +18,7 @@
     API: {
       BASE_URL: "https://mentari.unpam.ac.id/api",
       GITHUB_API:
-        "https://api.github.com/repos/lukman754/Mentari-Unpam/releases/latest",
+        "https://api.github.com/repos/rifkillah/Mentari-Next-Mod/releases/latest",
     },
     STYLES: `
        #token-runner-popup { 
@@ -1055,7 +1055,7 @@ ${questionText}`;
             <div class="header-top">
               <div style="display:flex; flex-direction:column;">
                 <span class="popup-title">MENTARI MOD</span>
-                <span class="popup-subtitle">mod by <a style="color: #c8ad95ff; text-decoration: none;" href="https://github.com/Lukman754">Lukman754</a></span>
+                <span class="popup-subtitle">mod by <a style="color: #c8ad95ff; text-decoration: none;" href="https://github.com/rifkillah">Rifkillah Muliya Al-faris</a></span>
               </div>
               <button id="token-refresh-btn" class="token-button" title="Refresh status" style="padding:6px 10px; border-radius:8px;"><span class="ms">refresh</span></button>
             </div>
@@ -2248,7 +2248,7 @@ ${questionText}`;
 
         <!-- Footer -->
         <div class="settings-footer" style="display:flex; justify-content:space-between; align-items:center; opacity:0.5; font-size:10px;">
-          <span>v${APP_VERSION} &bull; by <a href="https://github.com/Lukman754" style="color:#f0872d; text-decoration:none;" target="_blank">Lukman754</a></span>
+          <span>v${APP_VERSION} &bull; by <a href="https://github.com/rifkillah" style="color:#f0872d; text-decoration:none;" target="_blank">Rifkillah Muliya Al-faris</a></span>
           <button id="set-update-btn" style="background:none; border:none; color:inherit; font-size:inherit; cursor:pointer; text-decoration:underline; padding:0;">Cek Update</button>
         </div>
       `;
