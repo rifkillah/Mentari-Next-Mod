@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
   "version": "2.0",
-  "description": "Ekstensi untuk meningkatkan pengalaman belajar di MENTARI UNPAM dengan fitur pelacakan forum, asisten AI, bantuan quiz, dan manajemen presensi.",
+  "description": "Tingkatkan pengalaman belajar di MENTARI UNPAM: pelacakan forum, asisten AI, bantuan quiz, dan manajemen presensi.",
   "permissions": ["scripting", "activeTab"],
   "browser_specific_settings": {
     "gecko": {
