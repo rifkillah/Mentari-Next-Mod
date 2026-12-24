@@ -1,194 +1,163 @@
-// Script untuk mengklik otomatis radio button "Ya" dan scroll ke bawah setelah delay
-(function () {
-  // Fungsi untuk menunggu elemen muncul di DOM
-  function waitForElement(selector, timeout = 10000) {
+(() => {
+  // =============================================================
+  // Mentari Auto Kuesioner (Mentari Next (Mod))
+  // =============================================================
+
+  const KUESIONER_URL_RE = /\/u-courses\/.*\/kuesioner\//;
+  let activeRun = false;
+
+  function isKuesionerPage() {
+    return KUESIONER_URL_RE.test(window.location.href);
+  }
+
+  function getDoneKey() {
+    return "mentari_kuesioner_done_" + window.location.pathname;
+  }
+
+  function waitForRadios(timeoutMs = 15000) {
     return new Promise((resolve, reject) => {
-      if (document.querySelector(selector)) {
-        return resolve(document.querySelectorAll(selector));
-      }
-
-      const observer = new MutationObserver((mutations) => {
-        if (document.querySelector(selector)) {
-          observer.disconnect();
-          resolve(document.querySelectorAll(selector));
-        }
-      });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-
-      setTimeout(() => {
-        observer.disconnect();
-        reject(new Error(`Timeout waiting for element: ${selector}`));
-      }, timeout);
-    });
-  }
-
-  // Fungsi untuk mengklik radio button dan trigger events
-  function clickRadioButton(radio) {
-    // Trigger semua event yang diperlukan untuk MUI
-    radio.click();
-    radio.checked = true;
-
-    // Trigger events untuk MUI
-    ["change", "click", "input"].forEach((eventType) => {
-      radio.dispatchEvent(
-        new Event(eventType, {
-          bubbles: true,
-          cancelable: true,
-        })
-      );
-    });
-
-    // Trigger event pada parent MUI FormControlLabel
-    const formLabel = radio.closest(".MuiFormControlLabel-root");
-    if (formLabel) {
-      formLabel.click();
-    }
-  }
-
-  // Fungsi untuk mengklik tombol submit
-  function clickSubmitButton() {
-    // Coba berbagai selector untuk menemukan tombol submit
-    const submitSelectors = [
-      // Selector spesifik berdasarkan class yang diberikan
-      "button.MuiButtonBase-root.MuiButton-root.MuiButton-contained.MuiButton-containedPrimary.MuiButton-sizeSmall.MuiButton-containedSizeSmall",
-      // Selector berdasarkan text content
-      'button:has(span:contains("Submit Kuesioner"))',
-      // Selector berdasarkan class dan type
-      'button.MuiButton-containedPrimary[type="button"]',
-      // Selector berdasarkan class dan role
-      'button.MuiButtonBase-root[role="button"]',
-      // Selector berdasarkan class dan tabindex
-      'button.MuiButtonBase-root[tabindex="0"]',
-      // Selector berdasarkan class dan style
-      "button.MuiButton-contained.MuiButton-containedPrimary",
-      // Selector berdasarkan class dan parent
-      ".MuiButtonBase-root.MuiButton-root.MuiButton-contained",
-      // Selector berdasarkan class dan child
-      "button:has(.MuiTouchRipple-root)",
-      // Selector berdasarkan class dan attribute
-      'button[class*="MuiButton-containedPrimary"]',
-    ];
-
-    // Coba setiap selector
-    for (const selector of submitSelectors) {
-      const buttons = document.querySelectorAll(selector);
-      for (const button of buttons) {
-        // Periksa apakah button memiliki text "Submit Kuesioner"
-        if (
-          button.textContent.includes("Submit Kuesioner") &&
-          !button.disabled
-        ) {
-          // Scroll ke button untuk memastikan terlihat
-          button.scrollIntoView({ behavior: "smooth", block: "center" });
-
-          // Trigger multiple events untuk memastikan click terdeteksi
-          ["mousedown", "mouseup", "click"].forEach((eventType) => {
-            button.dispatchEvent(
-              new MouseEvent(eventType, {
-                view: window,
-                bubbles: true,
-                cancelable: true,
-                buttons: 1,
-              })
-            );
-          });
-
-          // Trigger click langsung
-          button.click();
-
-          console.log("Tombol submit ditemukan dan diklik");
-          return true;
-        }
-      }
-    }
-
-    // Jika tidak ditemukan dengan selector, coba cari berdasarkan text content
-    const allButtons = document.querySelectorAll("button");
-    for (const button of allButtons) {
-      if (button.textContent.includes("Submit Kuesioner") && !button.disabled) {
-        button.scrollIntoView({ behavior: "smooth", block: "center" });
-        button.click();
-        console.log("Tombol submit ditemukan melalui text content");
-        return true;
-      }
-    }
-
-    console.log("Tombol submit tidak ditemukan");
-    return false;
-  }
-
-  // Fungsi utama yang akan dijalankan setelah delay
-  async function executeAfterDelay() {
-    try {
-      // Tunggu sampai radio buttons muncul
-      const radioButtons = await waitForElement(
-        'input[type="radio"][value="1"]'
-      );
-
-      if (radioButtons.length === 0) {
-        console.log("Tidak ada radio button ditemukan");
+      const existing = document.querySelectorAll('input[type="radio"][value="1"]');
+      if (existing.length > 0) {
+        resolve(existing);
         return;
       }
 
-      // Scroll ke bawah secara instan
-      window.scrollTo(0, document.body.scrollHeight);
-
-      // Klik semua radio button secara bersamaan
-      radioButtons.forEach((radio) => {
-        if (radio.offsetParent !== null) {
-          clickRadioButton(radio);
+      const observer = new MutationObserver(() => {
+        if (!isKuesionerPage()) {
+          observer.disconnect();
+          reject(new Error("Navigated away from kuesioner"));
+          return;
+        }
+        const radios = document.querySelectorAll('input[type="radio"][value="1"]');
+        if (radios.length > 0) {
+          observer.disconnect();
+          resolve(radios);
         }
       });
 
-      console.log('Semua radio button "Ya" telah diklik');
+      observer.observe(document.body, { childList: true, subtree: true });
 
-      // Tunggu lebih lama untuk memastikan semua radio button sudah diproses
       setTimeout(() => {
-        // Coba klik tombol submit beberapa kali
-        let attempts = 0;
-        const maxAttempts = 3;
-
-        function trySubmit() {
-          if (attempts >= maxAttempts) {
-            console.log("Mencapai batas percobaan klik submit");
-            return;
-          }
-
-          if (!clickSubmitButton()) {
-            attempts++;
-            console.log(
-              `Mencoba klik submit lagi... (${attempts}/${maxAttempts})`
-            );
-            setTimeout(trySubmit, 500);
-          }
+        observer.disconnect();
+        const late = document.querySelectorAll('input[type="radio"][value="1"]');
+        if (late.length > 0) {
+          resolve(late);
+        } else {
+          reject(new Error("Timeout waiting for radio buttons"));
         }
-
-        trySubmit();
-      }, 300);
-    } catch (error) {
-      console.log("Menunggu radio button muncul...");
-      setTimeout(executeAfterDelay, 500);
-    }
-  }
-
-  // Fungsi untuk memastikan DOM sudah siap
-  function ensureDOMReady() {
-    return new Promise((resolve) => {
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", resolve);
-      } else {
-        resolve();
-      }
+      }, timeoutMs);
     });
   }
 
-  // Jalankan script setelah DOM siap
-  ensureDOMReady().then(() => {
-    // Tunggu sebentar untuk memastikan MUI sudah diinisialisasi
-    setTimeout(executeAfterDelay, 300);
-  });
+  function selectRadio(radio) {
+    radio.checked = true;
+    ["input", "change", "click"].forEach((evt) => {
+      radio.dispatchEvent(new Event(evt, { bubbles: true, cancelable: true }));
+    });
+    const label = radio.closest(".MuiFormControlLabel-root");
+    if (label) {
+      label.click();
+    } else {
+      radio.click();
+    }
+  }
+
+  function findSubmitButton() {
+    const candidates = Array.from(document.querySelectorAll('button, [role="button"]'));
+    return candidates.find((btn) => {
+      if (btn.disabled || btn.offsetParent === null) return false;
+      const text = (btn.textContent || "").trim().toLowerCase();
+      return text.includes("submit kuesioner") || text === "simpan" || text === "kirim";
+    }) || null;
+  }
+
+  function clickSubmitButton() {
+    const btn = findSubmitButton();
+    if (!btn) {
+      console.log("[Kuesioner] Tombol submit belum ditemukan");
+      return false;
+    }
+
+    btn.scrollIntoView({ behavior: "smooth", block: "center" });
+    ["mousedown", "mouseup", "click"].forEach((evtType) => {
+      btn.dispatchEvent(new MouseEvent(evtType, {
+        view: window,
+        bubbles: true,
+        cancelable: true,
+        buttons: 1
+      }));
+    });
+    btn.click();
+    sessionStorage.setItem(getDoneKey(), "true");
+    console.log("[Kuesioner] Tombol submit ditemukan dan diklik");
+    return true;
+  }
+
+  async function runKuesioner() {
+    if (!isKuesionerPage()) return;
+    if (sessionStorage.getItem(getDoneKey()) === "true") return;
+    if (activeRun) return;
+    activeRun = true;
+
+    try {
+      const radios = await waitForRadios(15000);
+      if (!isKuesionerPage() || radios.length === 0) return;
+
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+      let clickedCount = 0;
+      radios.forEach((radio) => {
+        if (radio.offsetParent !== null) {
+          selectRadio(radio);
+          clickedCount++;
+        }
+      });
+
+      if (clickedCount === 0) {
+        console.log("[Kuesioner] Tidak ada radio button aktif yang terlihat");
+        return;
+      }
+
+      console.log(`[Kuesioner] Semua ${clickedCount} radio button "Ya" telah diklik`);
+
+      let attempts = 0;
+      const maxAttempts = 5;
+      setTimeout(function trySubmit() {
+        if (!isKuesionerPage()) return;
+        if (clickSubmitButton()) return;
+        attempts++;
+        if (attempts < maxAttempts) {
+          console.log(`[Kuesioner] Mencoba klik submit lagi... (${attempts}/${maxAttempts})`);
+          setTimeout(trySubmit, 1000);
+        } else {
+          console.log("[Kuesioner] Mencapai batas percobaan klik submit");
+        }
+      }, 1200);
+    } catch (err) {
+      console.log("[Kuesioner]", err.message);
+    } finally {
+      activeRun = false;
+    }
+  }
+
+  function scheduleRun() {
+    if (isKuesionerPage()) {
+      setTimeout(runKuesioner, 1000);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleRun);
+  } else {
+    scheduleRun();
+  }
+
+  let lastUrl = window.location.href;
+  new MutationObserver(() => {
+    const currentUrl = window.location.href;
+    if (currentUrl !== lastUrl) {
+      lastUrl = currentUrl;
+      scheduleRun();
+    }
+  }).observe(document.body, { childList: true, subtree: true });
 })();

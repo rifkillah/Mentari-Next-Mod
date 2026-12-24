@@ -19,6 +19,22 @@
   <img width="1920" height="887" alt="{9292697D-E7C6-449D-839F-CCAC2C95D736}" src="https://github.com/user-attachments/assets/44c82042-ae47-447c-aef1-ab86b9926409" />
 </div>
 
+## ✨ Fitur
+
+- **Panel asisten** dengan tab Tugas, Kelas, Notif, dan Atur, plus Buku Panduan.
+- **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
+- **Forum**: baca topik, balas langsung dari panel, dan salin topik.
+- **Notifikasi** balasan dosen di forum, plus notifikasi browser untuk balasan dosen dan tugas baru.
+- **Salin jadwal & tugas** yang belum selesai ke clipboard (tombol Salin Jadwal).
+- **Asisten AI Gemini**: bantu jawab kuis, saran tanggapan forum, dan chatbot AI melayang.
+- **Kuesioner cepat** di MENTARI dan MyUNPAM/KHS, auto isi kuesioner, auto selesai kuis.
+- **Presensi MyUNPAM** dan ringkasannya.
+- **Bagi kelompok mahasiswa** (acak atau berurutan) dan salin daftar mahasiswa.
+- **Catatan pribadi** per mata kuliah.
+- **Tema** terang, gelap, atau otomatis; haptic feedback di perangkat sentuh.
+- **Auto password** di halaman login MENTARI/MyUNPAM.
+- **Mentari Fox Playground** di halaman utama.
+
 ## 📦 Download
 
 <p align="center">

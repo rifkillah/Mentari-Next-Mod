@@ -1,176 +1,274 @@
-// apiKeyManager.js
-function initializeApiKeyManager() {
-  console.log("API Key Manager initializing...");
-  const storedApiKey = localStorage.getItem("geminiApiKey");
-  if (!storedApiKey) {
-    console.log("No API key found, showing popup...");
-    setTimeout(() => { showApiKeyPopup(); }, 1000);
-    return null;
-  }
-  return atob(storedApiKey);
-}
-
-(function () {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", onDOMReady);
-  } else {
-    onDOMReady();
+(() => {
+  if (document.documentElement?.dataset?.mentariApiKeyManagerLoaded === 'true') return;
+  if (document.documentElement) {
+    document.documentElement.dataset.mentariApiKeyManagerLoaded = 'true';
   }
 
-  function onDOMReady() {
-    setTimeout(() => {
-      const apiKey = initializeApiKeyManager();
-      if (apiKey && typeof createChatbotInterface === "function") {
-        createChatbotInterface(apiKey);
+  function injectStyles() {
+    if (document.getElementById('gemini_api_styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'gemini_api_styles';
+    style.textContent = `
+      .gemini_api-key-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(6px);
+        z-index: 100002;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        box-sizing: border-box;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
-    }, 1500);
+      .gemini_api-key-popup {
+        background: #121316;
+        color: #f3f4f6;
+        width: 380px;
+        max-width: calc(100vw - 24px);
+        box-sizing: border-box;
+        border-radius: 14px;
+        border: 1px solid #2a2d35;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+      }
+      .gemini_popup-header {
+        padding: 16px 18px;
+        background: #14161a;
+        border-bottom: 1px solid #26282e;
+      }
+      .gemini_popup-content {
+        padding: 18px;
+      }
+      #gemini_apiKeyInput {
+        width: 100%;
+        padding: 10px 38px 10px 12px;
+        background: #1b1d22;
+        border: 1px solid #2a2d35;
+        border-radius: 8px;
+        color: #f3f4f6;
+        font-size: 13px;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+      }
+      #gemini_apiKeyInput:focus {
+        border-color: #f97316 !important;
+      }
+      .mentari-api-spin {
+        display: inline-block;
+        animation: mentari-api-spin 0.9s linear infinite;
+      }
+      @keyframes mentari-api-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @media (max-width: 600px) {
+        .gemini_api-key-popup {
+          width: 100%;
+          max-width: calc(100vw - 24px);
+        }
+        .gemini_popup-header {
+          padding: 14px 16px;
+        }
+        .gemini_popup-content {
+          padding: 16px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
-  
-  window.addEventListener('mentari-update-api-key', () => showApiKeyPopup());
-})();
 
-async function verifyApiKeyOnServer(apiKey) {
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-    if (res.ok) return { valid: true };
-    const err = await res.json();
-    return { valid: false, message: err.error?.message || "API key tidak valid atau expired." };
-  } catch (e) {
-    return { valid: false, message: "Gagal menghubungi server Google. Periksa koneksi internet." };
+  function validateApiKeyFormat(apiKey) {
+    const regex = /^AIza[a-zA-Z0-9_-]{30,}$/;
+    if (!regex.test(apiKey)) {
+      return { valid: false, message: 'Format API key tidak valid (Harus diawali AIza...)' };
+    }
+    return { valid: true };
   }
-}
 
-function showApiKeyPopup() {
-  if (document.getElementById("gemini_apiKeyPopup")) return;
-  const savedApiKey = localStorage.getItem("geminiApiKey");
-  const decodedApiKey = savedApiKey ? atob(savedApiKey) : "";
+  async function verifyApiKeyOnServer(apiKey) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      if (response.ok) return { valid: true };
+      const data = await response.json();
+      return { valid: false, message: data.error?.message || 'API key tidak valid atau expired.' };
+    } catch (_error) {
+      return { valid: false, message: 'Gagal menghubungi server Google. Periksa koneksi internet.' };
+    }
+  }
 
-  const overlay = document.createElement("div");
-  overlay.id = "gemini_apiKeyOverlay";
-  overlay.className = "gemini_api-key-overlay";
-  overlay.innerHTML = `
-    <div id="gemini_apiKeyPopup" class="gemini_api-key-popup">
-      <div class="gemini_popup-header">
-        <div style="font-weight:600; color:#fff; display:flex; align-items:center; gap:8px;">
-          <span class="ms" style="color:#d4af37">vpn_key</span> Gemini API Key
+  const ICON_KEY =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+  const ICON_EYE =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_EYE_OFF =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const ICON_SPIN =
+    '<svg class="mentari-api-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg>';
+
+  function showApiKeyPopup() {
+    if (document.getElementById('gemini_apiKeyPopup')) return;
+    injectStyles();
+
+    const stored = localStorage.getItem('geminiApiKey');
+    let currentKey = '';
+    if (stored) {
+      try {
+        currentKey = atob(stored);
+      } catch (_e) {
+        currentKey = '';
+      }
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'gemini_apiKeyOverlay';
+    overlay.className = 'gemini_api-key-overlay';
+
+    overlay.innerHTML = `
+      <div id="gemini_apiKeyPopup" class="gemini_api-key-popup">
+        <div class="gemini_popup-header">
+          <div style="font-weight:700; color:#f3f4f6; display:flex; align-items:center; gap:8px; font-size:14px;">
+            <span style="color:#f97316; display:inline-flex;">${ICON_KEY}</span> Gemini API Key
+          </div>
+        </div>
+        <div class="gemini_popup-content">
+          <div style="margin-bottom:12px; color:#9ca3af; font-size:12px; line-height:1.5;">
+            Dapatkan API key gratis di Google AI Studio:<br>
+            <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer" style="color:#fb923c; text-decoration:none; font-weight:600;">aistudio.google.com/api-keys ↗</a>
+          </div>
+          <div style="position:relative; margin-bottom:15px;">
+            <input type="password" id="gemini_apiKeyInput" value="${currentKey.replace(/"/g, '&quot;')}" placeholder="Masukkan AIza...">
+            <button type="button" id="gemini_toggleVis" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#9ca3af; cursor:pointer; display:flex; padding:2px;" title="Tampilkan / Sembunyikan API key">
+              <span id="gemini_visIcon" style="display:inline-flex;">${ICON_EYE}</span>
+            </button>
+          </div>
+          <div id="gemini_validationMessage" style="display:none; padding:10px 12px; border-radius:8px; font-size:12px; margin-bottom:15px; border:1px solid transparent; line-height:1.4;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" id="gemini_closePopup" style="background:#1b1d22; color:#9ca3af; border:1px solid #2a2d35; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600;">Batal</button>
+            <button type="button" id="gemini_saveApiKeyButton" style="background:linear-gradient(135deg, #f97316, #ea580c); color:#ffffff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(249,115,22,0.28);">
+              <span id="gemini_btnText" style="display:inline-flex; align-items:center; gap:6px;">Simpan</span>
+            </button>
+          </div>
         </div>
       </div>
-      <div class="gemini_popup-content">
-        <div style="margin-bottom:12px; color:#aaa; font-size:12px; line-height:1.4;">
-           Dapatkan API key gratis di Google AI Studio:<br>
-           <a href="https://aistudio.google.com/api-keys" target="_blank" style="color:#d4af37; text-decoration:none; word-break:break-all;">https://aistudio.google.com/api-keys</a>
-        </div>
-        
-        <div style="position:relative; width:100%; margin-bottom:12px; display:flex; align-items:center;">
-          <input type="password" id="gemini_apiKeyInput" placeholder="Masukkan API Key..." value="${decodedApiKey}" 
-            style="width:100%; padding:10px 40px 10px 10px; background:#1a1a1a; border:1px solid #333; border-radius:8px; color:#fff; font-size:13px; outline:none; transition:border-color 0.2s;">
-          <button id="gemini_toggleVis" style="position:absolute; right:8px; background:none; border:none; color:#555; cursor:pointer; display:flex; align-items:center;">
-             <span class="ms" id="gemini_visIcon">visibility</span>
-          </button>
-        </div>
-        
-        <div id="gemini_validationMessage" style="font-size:11px; margin-bottom:15px; display:none; padding:8px; border-radius:4px;"></div>
-        
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button id="gemini_closePopup" style="background:transparent; color:#999; border:none; cursor:pointer; font-size:12px; font-weight:500;">Batal</button>
-          <button id="gemini_saveApiKeyButton" style="background:#d4af37; color:#fff; border:none; border-radius:8px; padding:8px 20px; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:6px;">
-            <span id="gemini_btnText">Simpan</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  addApiKeyPopupStyles();
-  setupApiKeyPopupEventListeners();
-}
+    `;
 
-function setupApiKeyPopupEventListeners() {
-  const saveBtn = document.getElementById("gemini_saveApiKeyButton");
-  const closeBtn = document.getElementById("gemini_closePopup");
-  const input = document.getElementById("gemini_apiKeyInput");
-  const msg = document.getElementById("gemini_validationMessage");
-  const toggleVis = document.getElementById("gemini_toggleVis");
-  const visIcon = document.getElementById("gemini_visIcon");
-  const btnText = document.getElementById("gemini_btnText");
+    document.body.appendChild(overlay);
 
-  if (closeBtn) closeBtn.onclick = () => document.getElementById("gemini_apiKeyOverlay")?.remove();
-  
-  if (toggleVis) {
+    const saveBtn = document.getElementById('gemini_saveApiKeyButton');
+    const closeBtn = document.getElementById('gemini_closePopup');
+    const input = document.getElementById('gemini_apiKeyInput');
+    const msgBox = document.getElementById('gemini_validationMessage');
+    const toggleVis = document.getElementById('gemini_toggleVis');
+    const visIcon = document.getElementById('gemini_visIcon');
+    const btnText = document.getElementById('gemini_btnText');
+
+    const onEsc = (e) => {
+      if (e.key === 'Escape') closeOverlay();
+    };
+    const closeOverlay = () => {
+      document.removeEventListener('keydown', onEsc);
+      document.getElementById('gemini_apiKeyOverlay')?.remove();
+    };
+    document.addEventListener('keydown', onEsc);
+
     toggleVis.onclick = (e) => {
       e.preventDefault();
-      const isPass = input.type === "password";
-      input.type = isPass ? "text" : "password";
-      visIcon.textContent = isPass ? "visibility_off" : "visibility";
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      visIcon.innerHTML = isPass ? ICON_EYE_OFF : ICON_EYE;
     };
-  }
 
-  if (saveBtn && input) {
+    closeBtn.onclick = closeOverlay;
+
+    overlay.onclick = (e) => {
+      if (e.target === overlay) closeOverlay();
+    };
+
     saveBtn.onclick = async () => {
       const key = input.value.trim();
-      
-      if (!key) {
-        msg.style.display = "block"; 
-        msg.style.background = "rgba(244, 67, 54, 0.1)";
-        msg.style.color = "#f44336"; 
-        msg.innerText = "API key tidak boleh kosong";
-        input.style.borderColor = "#f44336";
+      const formatCheck = validateApiKeyFormat(key);
+      if (!formatCheck.valid) {
+        msgBox.style.display = 'block';
+        msgBox.style.background = 'rgba(239, 68, 68, 0.12)';
+        msgBox.style.color = '#f87171';
+        msgBox.innerText = formatCheck.message;
+        msgBox.style.borderColor = 'rgba(239, 68, 68, 0.45)';
         return;
       }
 
-      // Validasi Server
       saveBtn.disabled = true;
-      btnText.innerHTML = `<span style="display:flex; gap:4px;"><span class="ms-spin" style="animation:spin 1s linear infinite;">sync</span> Cek...</span>`;
-      msg.style.display = "none";
-      input.style.borderColor = "#333";
+      saveBtn.style.opacity = '0.7';
+      btnText.innerHTML = `${ICON_SPIN} Memverifikasi...`;
 
-      const valServer = await verifyApiKeyOnServer(key);
-      
-      if (!valServer.valid) {
+      const verify = await verifyApiKeyOnServer(key);
+      if (verify.valid) {
+        msgBox.style.display = 'block';
+        msgBox.style.background = 'rgba(34, 197, 94, 0.12)';
+        msgBox.style.color = '#4ade80';
+        msgBox.innerText = 'API key valid dan berhasil disimpan!';
+        msgBox.style.borderColor = 'rgba(34, 197, 94, 0.45)';
+
+        localStorage.setItem('geminiApiKey', btoa(key));
+
+        setTimeout(() => {
+          closeOverlay();
+          if (typeof createChatbotInterface === 'function') createChatbotInterface(key);
+          window.dispatchEvent(new CustomEvent('gemini-api-key-updated', { detail: { key } }));
+        }, 1200);
+      } else {
+        msgBox.style.display = 'block';
+        msgBox.style.background = 'rgba(239, 68, 68, 0.12)';
+        msgBox.style.color = '#f87171';
+        msgBox.innerText = verify.message;
+        msgBox.style.borderColor = 'rgba(239, 68, 68, 0.45)';
         saveBtn.disabled = false;
-        btnText.innerText = "Simpan";
-        msg.style.display = "block"; 
-        msg.style.background = "rgba(244, 67, 54, 0.1)";
-        msg.style.color = "#f44336"; 
-        msg.innerText = valServer.message;
-        input.style.borderColor = "#f44336";
-        return;
+        saveBtn.style.opacity = '1';
+        btnText.textContent = 'Simpan';
       }
-
-      // Valid - Simpan
-      localStorage.setItem("geminiApiKey", btoa(key));
-      msg.style.display = "block";
-      msg.style.background = "rgba(76, 175, 80, 0.1)";
-      msg.style.color = "#4caf50";
-      msg.innerText = "API key valid dan berhasil disimpan!";
-      
-      setTimeout(() => {
-        document.getElementById("gemini_apiKeyOverlay")?.remove();
-        if (typeof createChatbotInterface === "function") createChatbotInterface(key);
-        // Dispatch event for other scripts
-        window.dispatchEvent(new CustomEvent('gemini-api-key-updated', { detail: { key } }));
-      }, 1500);
     };
   }
-}
 
-function addApiKeyPopupStyles() {
-  if (document.getElementById("gemini_api_styles")) return;
-  const s = document.createElement("style");
-  s.id = "gemini_api_styles";
-  s.textContent = `
-    .gemini_api-key-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); z-index: 100000; display:flex; align-items:center; justify-content:center; font-family: 'Roboto', 'Inter', sans-serif; }
-    .gemini_api-key-popup { background:#121212; width:380px; border-radius:16px; border:1px solid rgba(255,255,255,0.1); overflow:hidden; box-shadow:0 15px 50px rgba(0,0,0,0.8); }
-    .gemini_popup-header { padding:16px; background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.08); }
-    .gemini_popup-content { padding:20px; }
-    #gemini_apiKeyInput:focus { border-color: #d4af37!important; }
-    .ms-spin { font-family: 'Material Symbols Rounded'; font-size: 16px; font-style: normal; display: inline-block; line-height: 1; }
-    @keyframes spin { from {transform:rotate(0deg);} to {transform:rotate(360deg);} }
-  `;
-  document.head.appendChild(s);
-}
+  function getStoredApiKey() {
+    console.log('API Key Manager initializing...');
+    const stored = localStorage.getItem('geminiApiKey');
+    if (!stored) {
+      console.log('No API key found, showing popup...');
+      setTimeout(() => {
+        showApiKeyPopup();
+      }, 1000);
+      return null;
+    }
+    try {
+      return atob(stored);
+    } catch (_e) {
+      return null;
+    }
+  }
 
-function getGeminiApiKey() {
-  const k = localStorage.getItem("geminiApiKey");
-  return k ? atob(k) : null;
-}
+  function initialize() {
+    const start = () => {
+      setTimeout(() => {
+        const key = getStoredApiKey();
+        if (key && typeof createChatbotInterface === 'function') {
+          createChatbotInterface(key);
+        }
+      }, 1000);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+
+    window.addEventListener('mentari-update-api-key', () => showApiKeyPopup());
+  }
+
+  initialize();
+})();

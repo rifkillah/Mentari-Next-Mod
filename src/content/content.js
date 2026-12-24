@@ -1,22 +1,34 @@
-if (window.location.href === "https://mentari.unpam.ac.id/login") {
-  console.log("Ekstensi tidak aktif di halaman login.");
-} else {
-  (function () {
-    console.log("Ekstensi berjalan di mentari.unpam.ac.id");
+(() => {
+  const isLoginPage = window.location.href === 'https://mentari.unpam.ac.id/login';
+  if (isLoginPage) {
+    console.log('Ekstensi tidak aktif di halaman login.');
+    return;
+  }
 
-    // Injeksi Material Symbols dari Google Fonts (fonts.gstatic.com diizinkan CSP)
-    if (!document.getElementById("material-icons-css")) {
-      const link = document.createElement("link");
-      link.id = "material-icons-css";
-      link.rel = "stylesheet";
-      link.href =
-        "https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,400,0,0";
-      document.head.appendChild(link);
+  console.log('Ekstensi berjalan di mentari.unpam.ac.id');
+
+  try {
+    document.documentElement.dataset.mentariIcon128 = chrome.runtime.getURL('src/assets/icon-128.png');
+  } catch (_err) {}
+
+  try {
+    if (localStorage.getItem('gemini_enabled') === null) {
+      localStorage.setItem('gemini_enabled', 'true');
     }
+  } catch (_err) {}
 
-    // Tambahkan CSS animasi kilau inner sweep untuk tombol toggle
-    const style = document.createElement("style");
-    style.textContent = `
+  if (!document.getElementById('material-icons-css')) {
+    const iconLink = document.createElement('link');
+    iconLink.id = 'material-icons-css';
+    iconLink.rel = 'stylesheet';
+    iconLink.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,400,0,0';
+    document.head.appendChild(iconLink);
+  }
+
+  if (!document.getElementById('mentari-header-toggle-styles')) {
+    const styleEl = document.createElement('style');
+    styleEl.id = 'mentari-header-toggle-styles';
+    styleEl.textContent = `
 /* Soft elegant glow sweep every 3s */
 @keyframes mentari-sweep {
   0% {
@@ -54,30 +66,25 @@ if (window.location.href === "https://mentari.unpam.ac.id/login") {
   inset: -20%;
   pointer-events: none;
   border-radius: 50%;
-
-  background:
-    radial-gradient(
-      circle at center,
-      rgba(255,255,255,0.88) 0%,
-      rgba(255,255,255,0.68) 30%,
-      transparent 75%
-    );
-
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.68) 30%,
+    transparent 75%
+  );
   filter: blur(14px);
   mix-blend-mode: screen;
-
   animation: mentari-sweep 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* Light Theme Glow: Use orange instead of white */
 #mentari-header-toggle.light-theme::after {
-  background:
-    radial-gradient(
-      circle at center,
-      rgba(255, 123, 0, 0.6) 0%,
-      rgba(255, 123, 0, 0.3) 30%,
-      transparent 75%
-    );
+  background: radial-gradient(
+    circle at center,
+    rgba(249, 115, 22, 0.6) 0%,
+    rgba(249, 115, 22, 0.3) 30%,
+    transparent 75%
+  );
   mix-blend-mode: multiply;
 }
 
@@ -97,134 +104,147 @@ if (window.location.href === "https://mentari.unpam.ac.id/login") {
   }
 }
 `;
-    document.head.appendChild(style);
+    document.head.appendChild(styleEl);
+  }
 
-    function injectHeaderToggle() {
-      const themeIcon = document.querySelector(
-        'svg[data-testid="DarkModeIcon"], svg[data-testid="LightModeIcon"]',
-      );
-      if (themeIcon) {
-        const themeButton = themeIcon.closest("button");
-        const headerStack = themeIcon.closest(".MuiStack-root");
+  let scriptsLoaded = false;
+  let scriptsLoading = false;
+  let pendingCallbacks = [];
 
-        if (
-          headerStack &&
-          themeButton &&
-          !document.getElementById("mentari-header-toggle")
-        ) {
-          const mentariButton = document.createElement("button");
-          mentariButton.id = "mentari-header-toggle";
-          mentariButton.className =
-            "MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeMedium";
-          mentariButton.style.marginRight = "8px";
-          mentariButton.style.padding = "8px";
-          mentariButton.style.backgroundColor = "transparent";
-          mentariButton.style.border = "0";
-          mentariButton.style.borderRadius = "50%";
-          mentariButton.style.display = "inline-flex";
-          mentariButton.style.alignItems = "center";
-          mentariButton.style.justifyContent = "center";
-          mentariButton.style.outline = "0";
-          mentariButton.style.color = "#ff7b00ff";
-          mentariButton.style.cursor = "pointer";
-          mentariButton.style.transition =
-            "background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms";
-
-          // Theme Detection Logic for Glow
-          const applyTheme = () => {
-            const isLight = document.querySelector(".css-1yxmbwk") !== null;
-            if (isLight) mentariButton.classList.add("light-theme");
-            else mentariButton.classList.remove("light-theme");
-          };
-          applyTheme();
-
-          mentariButton.innerHTML = `
-            <svg class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium" focusable="false" aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: currentColor;">
-              <path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5 0.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>
-            </svg>
-            <span class="MuiTouchRipple-root"></span>
-
-          `;
-
-          mentariButton.onmouseover = () => {
-            mentariButton.style.backgroundColor = "rgba(212, 175, 55, 0.08)";
-          };
-          mentariButton.onmouseout = () => {
-            mentariButton.style.backgroundColor = "transparent";
-          };
-
-          mentariButton.onclick = (e) => {
-            e.preventDefault();
-            clickButton();
-          };
-
-          headerStack.insertBefore(mentariButton, themeButton);
-          console.log("Mentari Toggle injected to header.");
-        }
-      }
+  function ensureScriptsLoaded(callback) {
+    if (scriptsLoaded) {
+      if (callback) callback();
+      return;
     }
 
-    // MutationObserver untuk deteksi header dan course list secara instan
-    const observer = new MutationObserver(() => {
-      injectHeaderToggle();
-      injectDummyCourseCard();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    if (callback) pendingCallbacks.push(callback);
+    if (scriptsLoading) return;
+    scriptsLoading = true;
 
-    function injectDummyCourseCard() {
-      if (document.getElementById("mentari-developer-changelog")) return;
+    const loadScript = (path, onDone) => {
+      const script = document.createElement('script');
+      script.src = chrome.runtime.getURL(path);
+      script.onload = onDone;
+      script.onerror = onDone;
+      document.body.appendChild(script);
+    };
 
-      const headings = Array.from(
-        document.querySelectorAll("h6, h5, h4, h3, h2, h1"),
-      );
-      const courseHeading = headings.find((el) => {
-        const txt = el.textContent.trim().toLowerCase();
-        return (
-          txt === "courses" ||
-          txt.includes("course") ||
-          txt.includes("mata kuliah")
-        );
+    loadScript('src/content/apiKeyManager.js', () => {
+      loadScript('src/content/panelUI.js', () => {
+        loadScript('src/content/guidebook.js', () => {
+          loadScript('src/content/token.js', () => {
+            scriptsLoaded = true;
+            scriptsLoading = false;
+            const queue = pendingCallbacks.slice();
+            pendingCallbacks = [];
+            queue.forEach((cb) => {
+              try {
+                cb();
+              } catch (_e) {}
+            });
+          });
+        });
       });
+    });
+  }
 
-      if (courseHeading) {
-        const courseContainer =
-          courseHeading.closest(".MuiGrid-root") ||
-          courseHeading.parentElement?.parentElement;
-        if (courseContainer && courseContainer.parentNode) {
-          const changelog = document.createElement("div");
-          changelog.id = "mentari-developer-changelog";
-          changelog.style.cssText =
-            "width:100%; margin:10px 0; box-sizing:border-box;";
-          let petUrl = "pet.html";
-          try {
-            const ext = globalThis.browser ?? globalThis.chrome;
-            if (ext && ext.runtime && typeof ext.runtime.getURL === "function") {
-              petUrl = ext.runtime.getURL("pet.html");
-            }
-          } catch (_) {
-            // Extension context invalidated, fallback ke path relatif
-          }
-          changelog.innerHTML = `
-            <div style="width:100%; box-sizing:border-box; overflow:hidden; border-radius:16px; border:1px solid rgba(240,135,45,0.28); box-shadow:0 10px 28px rgba(0,0,0,0.12);">
-              <iframe src="${petUrl}" style="width:100%; height:360px; border:none; display:block; overflow:hidden;" title="Mentari Fox Playground"></iframe>
-            </div>
-          `;
-          courseContainer.parentNode.insertBefore(changelog, courseContainer);
-          console.log("Mentari Fox Playground injected.");
-        }
-      }
+  function togglePopup() {
+    ensureScriptsLoaded(() => {
+      window.dispatchEvent(new CustomEvent('mentari-toggle-popup'));
+    });
+  }
+
+  function injectHeaderToggle() {
+    const existingBtn = document.getElementById('mentari-header-toggle');
+    if (existingBtn) {
+      const isLight = document.querySelector('.css-1yxmbwk') !== null;
+      existingBtn.classList.toggle('light-theme', isLight);
+      return;
     }
 
-    // Interval cadangan yang lebih cepat
-    const headerCheckInterval = setInterval(injectHeaderToggle, 500);
+    const themeIcon = document.querySelector('svg[data-testid="DarkModeIcon"], svg[data-testid="LightModeIcon"]');
+    if (!themeIcon) return;
 
-    function clickButton() {
-      if (typeof window.toggleTokenPopup === "function") {
-        window.toggleTokenPopup();
-      } else {
-        window.dispatchEvent(new CustomEvent("mentari-toggle-popup"));
-        document.dispatchEvent(new CustomEvent("mentari-toggle-popup"));
-      }
+    const themeButton = themeIcon.closest('button');
+    const stackContainer = themeIcon.closest('.MuiStack-root');
+    if (!stackContainer || !themeButton) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'mentari-header-toggle';
+    btn.type = 'button';
+    btn.title = 'Mentari Next (Mod)';
+    btn.setAttribute('aria-label', 'Buka Mentari Next (Mod)');
+    btn.className = 'MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeMedium';
+    btn.style.marginRight = '8px';
+    btn.style.padding = '8px';
+    btn.style.backgroundColor = 'transparent';
+    btn.style.border = '0';
+    btn.style.borderRadius = '50%';
+    btn.style.display = 'inline-flex';
+    btn.style.alignItems = 'center';
+    btn.style.justifyContent = 'center';
+    btn.style.outline = '0';
+    btn.style.color = '#f97316';
+    btn.style.cursor = 'pointer';
+    btn.style.transition = 'background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms';
+
+    const updateThemeClass = () => {
+      const isLight = document.querySelector('.css-1yxmbwk') !== null;
+      btn.classList.toggle('light-theme', isLight);
+    };
+    updateThemeClass();
+
+    btn.innerHTML =
+      '<svg class="MuiSvgIcon-root" focusable="false" viewBox="0 0 24 24" aria-hidden="true" ' +
+      'style="width:22px;height:22px;fill:#f97316;display:block;filter:drop-shadow(0 0 6px rgba(249,115,22,0.45));">' +
+      '<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"></path>' +
+      '</svg><span class="MuiTouchRipple-root"></span>';
+
+    btn.onmouseover = () => {
+      btn.style.backgroundColor = 'rgba(249, 115, 22, 0.14)';
+    };
+    btn.onmouseout = () => {
+      btn.style.backgroundColor = 'transparent';
+    };
+    btn.onclick = (e) => {
+      e.preventDefault();
+      togglePopup();
+    };
+
+    stackContainer.insertBefore(btn, themeButton);
+    console.log('Mentari Toggle injected to header.');
+  }
+
+  let rafId = 0;
+  const scheduleInject = () => {
+    if (typeof requestAnimationFrame !== 'function') {
+      injectHeaderToggle();
+      return;
     }
-  })();
-}
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      injectHeaderToggle();
+    });
+  };
+
+  const startObserver = () => {
+    injectHeaderToggle();
+    if (document.body) {
+      new MutationObserver(scheduleInject).observe(document.body, {
+        childList: true,
+        subtree: true,
+      });
+    }
+  };
+
+  if (document.body) {
+    startObserver();
+  } else {
+    document.addEventListener('DOMContentLoaded', startObserver);
+  }
+
+  setTimeout(() => {
+    ensureScriptsLoaded(null);
+  }, 300);
+})();

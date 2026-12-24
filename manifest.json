@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Tingkatkan pengalaman belajar di MENTARI UNPAM: pelacakan forum, asisten AI, bantuan quiz, dan manajemen presensi.",
   "permissions": ["scripting", "activeTab"],
   "browser_specific_settings": {
@@ -19,16 +19,35 @@
   ],
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_icon": "src/assets/icon.png"
+    "default_title": "Mentari Next (Mod)",
+    "default_icon": {
+      "16": "src/assets/icon-16.png",
+      "48": "src/assets/icon-48.png",
+      "128": "src/assets/icon-128.png"
+    }
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://mentari.unpam.ac.id/*",
+        "https://my.unpam.ac.id/*"
+      ],
+      "exclude_matches": [
+        "https://mentari.unpam.ac.id/login",
+        "https://my.unpam.ac.id/login"
+      ],
+      "js": ["src/utils/haptic.js"],
+      "run_at": "document_start"
+    },
     {
       "matches": ["https://mentari.unpam.ac.id/*"],
       "exclude_matches": ["https://mentari.unpam.ac.id/login"],
       "js": [
         "src/content/apiKeyManager.js",
-        "src/content/token.js",
-        "src/content/content.js"
+        "src/content/content.js",
+        "src/content/gemini.js",
+        "src/content/chatbot.js",
+        "src/content/notes.js"
       ]
     },
     {
@@ -36,21 +55,33 @@
       "js": ["src/content/home.js"]
     },
     {
-      "matches": ["https://mentari.unpam.ac.id/u-courses/*/exam/*"],
+      "matches": [
+        "https://mentari.unpam.ac.id/u-courses/*/exam/*",
+        "https://mentari.unpam.ac.id/u-courses/*/quiz/*"
+      ],
       "js": ["src/content/quiz.js"]
     },
     {
-      "matches": ["https://mentari.unpam.ac.id/u-courses/*/kuesioner/*"],
+      "matches": [
+        "https://mentari.unpam.ac.id/u-courses/*/kuesioner/*",
+        "https://mentari.unpam.ac.id/u-courses/*"
+      ],
       "js": ["src/content/kuisioner.js"]
     },
     {
-      "matches": ["https://mentari.unpam.ac.id/u-courses/*/forum/*/topics/*"],
+      "matches": [
+        "https://mentari.unpam.ac.id/u-courses/*/forum/*",
+        "https://mentari.unpam.ac.id/u-courses/*"
+      ],
       "js": ["src/content/discus.js"]
     },
     {
       "matches": ["https://my.unpam.ac.id/*"],
-      "exclude_matches": ["https://mentari.unpam.ac.id/login"],
-      "js": ["src/content/presensi.js", "src/content/QuickSurvey.js"]
+      "js": [
+        "src/content/presensi.js",
+        "src/content/QuickSurvey.js",
+        "src/content/khsSurvey.js"
+      ]
     },
     {
       "matches": [
@@ -64,8 +95,12 @@
     {
       "resources": [
         "src/content/token.js",
+        "src/content/panelUI.js",
         "src/content/apiKeyManager.js",
+        "src/content/guidebook.js",
         "src/assets/background.png",
+        "src/assets/icon-32.png",
+        "src/assets/icon-128.png",
         "pet.html",
         "pet.js"
       ],
@@ -73,8 +108,8 @@
     }
   ],
   "icons": {
-    "16": "src/assets/icon.png",
-    "48": "src/assets/icon.png",
-    "128": "src/assets/icon.png"
+    "16": "src/assets/icon-16.png",
+    "48": "src/assets/icon-48.png",
+    "128": "src/assets/icon-128.png"
   }
 }

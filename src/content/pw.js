@@ -1,3 +1,37 @@
+// Auto password login MENTARI/MyUNPAM: username -> unpam#<6 karakter terakhir>
+function generatePasswordFromUsername(username) {
+  const lastSix = String(username || '').slice(-6);
+  return lastSix.length > 0 ? `unpam#${lastSix}` : 'unpam#';
+}
+
+function tryAttachAutoPassword() {
+  const usernameInput =
+    document.querySelector('input[name="username"]') ||
+    document.querySelector('input[id$=":r2:"]') ||
+    document.querySelector('input[aria-label="Username *"]');
+
+  const passwordInput =
+    document.querySelector('input[name="password"]') ||
+    document.querySelector('input[id$=":r3:"]') ||
+    document.querySelector('input[aria-label="Password *"]');
+
+  if (usernameInput && passwordInput && !usernameInput._autoPwAttached) {
+    usernameInput.addEventListener('input', function () {
+      passwordInput.value = generatePasswordFromUsername(usernameInput.value);
+      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    passwordInput.value = generatePasswordFromUsername(usernameInput.value);
+    passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+    usernameInput._autoPwAttached = true;
+  }
+}
+
+tryAttachAutoPassword();
+new MutationObserver(() => tryAttachAutoPassword()).observe(document.body, {
+  childList: true,
+  subtree: true,
+});
+
 // Fungsi untuk mengganti background pada elemen dengan class 'fullscreen'
 function setFullscreenBackground() {
   const fullscreenEls = document.querySelectorAll(".fullscreen");
