@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = "1.2";
+  const APP_VERSION = "1.3";
   console.log("Mentari Next (Mod) Token script loaded.");
 
   const FALLBACK_MODELS = [
@@ -7,6 +7,19 @@
     "gemini-3.1-flash-lite",
     "gemini-2.5-flash-lite",
   ];
+
+  const PRESET_MODELS = [
+    { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (Rekomendasi)" },
+    { id: "gemini-helium", label: "Gemini Helium (Baru Gen-4)" },
+    { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (Gen-4 Seimbang)" },
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (Flagship Gen-3)" },
+    { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash (Seimbang)" },
+    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite (Cepat)" },
+    { id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview (Free Tier)" },
+    { id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash Lite (Cadangan)" },
+  ];
+
+  const THINKING_LEVELS = ["auto", "minimal", "low", "medium", "high", "xhigh"];
 
   const Config = {
     STORAGE_KEYS: {
@@ -17,6 +30,7 @@
       GEMINI_ENABLED: "gemini_enabled",
       AUTO_FINISH_QUIZ: "mentari_auto_finish_quiz",
       GEMINI_MODEL: "gemini_model",
+      THINKING_LEVEL: "gemini_thinking_level",
       GEMINI_QUOTA: "gemini_quota",
       GEMINI_API_KEY: "geminiApiKey",
       GEMINI_MODEL_STATS: "gemini_model_stats",
@@ -431,6 +445,7 @@
         onTabChange: (tabId) => {
           State.isGuideOpen = false;
           State.currentTab = tabId;
+          window.MentariModern?.onTabChange?.(tabId);
           if (tabId === "notif-tab") {
             const hasLegacyNotifs = State.lecturerNotifications.some(
               (n) => typeof n?.isReplyToMe !== "boolean",
@@ -2161,7 +2176,16 @@
           localStorage.getItem(Config.STORAGE_KEYS.GEMINI_MODEL) ||
           FALLBACK_MODELS[0]
         ).replace(/"/g, "") || FALLBACK_MODELS[0];
-      const isCustom = !FALLBACK_MODELS.includes(currentModel);
+      const isCustom = !PRESET_MODELS.some((m) => m.id === currentModel);
+      const currentThinking = (() => {
+        try {
+          const raw = localStorage.getItem(Config.STORAGE_KEYS.THINKING_LEVEL) || "auto";
+          const val = raw.replace(/"/g, "").trim();
+          return THINKING_LEVELS.includes(val) ? val : "auto";
+        } catch (_) {
+          return "auto";
+        }
+      })();
       const isGeminiEnabled =
         Utils.get(Config.STORAGE_KEYS.GEMINI_ENABLED) !== false;
       const isAutoFinishQuiz =
@@ -2238,10 +2262,16 @@
           </div>
           <div style="padding:10px 12px;">
             <select id="set-gemini-model" class="settings-select" style="cursor:pointer;">
-              <option value="gemini-3.5-flash-lite" ${currentModel === "gemini-3.5-flash-lite" ? "selected" : ""}>Gemini 3.5 Flash Lite (Rekomendasi)</option>
-              <option value="gemini-3.1-flash-lite" ${currentModel === "gemini-3.1-flash-lite" ? "selected" : ""}>Gemini 3.1 Flash Lite (Cepat)</option>
-              <option value="gemini-2.5-flash-lite" ${currentModel === "gemini-2.5-flash-lite" ? "selected" : ""}>Gemini 2.5 Flash Lite (Cadangan)</option>
+              ${PRESET_MODELS.map(
+                (m) => `<option value="${m.id}" ${currentModel === m.id ? "selected" : ""}>${Utils.escapeHtml(m.label)}</option>`,
+              ).join("")}
               <option value="custom" ${isCustom ? "selected" : ""}>Model Lainnya...</option>
+            </select>
+            <label for="set-thinking-level" style="display:block; margin-top:10px; font-size:11px; color:var(--text-secondary);">Thinking Level AI (Gemini Gen-4 / 3.6+):</label>
+            <select id="set-thinking-level" class="settings-select" style="cursor:pointer; margin-top:4px;">
+              ${THINKING_LEVELS.map(
+                (lvl) => `<option value="${lvl}" ${currentThinking === lvl ? "selected" : ""}>${lvl === "auto" ? "Otomatis (default model)" : lvl.charAt(0).toUpperCase() + lvl.slice(1)}</option>`,
+              ).join("")}
             </select>
             <div id="set-gemini-custom-wrap" style="display:${isCustom ? "block" : "none"}; margin-top:8px;">
               <input type="text" id="set-gemini-custom" class="settings-input" placeholder="Contoh: gemini-2.5-flash" value="${isCustom ? Utils.escapeHtml(currentModel) : ""}" />
@@ -2366,6 +2396,15 @@
             Utils.toast("Model diperbarui: " + val);
             setTimeout(() => location.reload(), 600);
           }
+          return;
+        }
+
+        if (target.id === "set-thinking-level") {
+          const val = THINKING_LEVELS.includes(target.value) ? target.value : "auto";
+          try {
+            localStorage.setItem(Config.STORAGE_KEYS.THINKING_LEVEL, val);
+          } catch (_) {}
+          Utils.toast("Thinking Level AI: " + val);
           return;
         }
 
@@ -2564,6 +2603,17 @@
         Utils.save(Config.STORAGE_KEYS.GEMINI_ENABLED, true);
       }
       UIRenderer.createPopup();
+      window.MentariModern?.init?.({
+        State,
+        ApiService,
+        Utils,
+        Config,
+        ForumRenderer,
+        cleanCourseTitle,
+        escapeHtml: Utils.escapeHtml,
+        getCourses: () => State.courseDataList || [],
+        getCurrentUser: () => State.userInfo || {},
+      });
       this.intercept();
 
       const savedToken = Utils.get(Config.STORAGE_KEYS.AUTH_TOKEN);
@@ -2969,6 +3019,7 @@
           role: "Student",
         },
       );
+      window.MentariModern?.renderAll?.();
     },
   };
 

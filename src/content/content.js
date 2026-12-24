@@ -132,7 +132,8 @@
     loadScript('src/content/apiKeyManager.js', () => {
       loadScript('src/content/panelUI.js', () => {
         loadScript('src/content/guidebook.js', () => {
-          loadScript('src/content/token.js', () => {
+          loadScript('src/content/modern.js', () => {
+            loadScript('src/content/token.js', () => {
             scriptsLoaded = true;
             scriptsLoading = false;
             const queue = pendingCallbacks.slice();
@@ -142,6 +143,7 @@
                 cb();
               } catch (_e) {}
             });
+          });
           });
         });
       });

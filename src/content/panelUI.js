@@ -1464,7 +1464,7 @@
         <div class="header-brand">
           <img class="popup-logo-img" alt="Mentari Next (Mod)" />
           <span class="popup-title">Mentari Next (Mod)</span>
-          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.2")}</span>
+          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.3")}</span>
         </div>
         <div class="header-actions">
           <button type="button" id="panel-guide-btn" class="icon-btn" title="Buku Panduan" aria-label="Buka Panduan" aria-pressed="false">${icon("help", 16)}</button>
@@ -1476,6 +1476,12 @@
       <div class="token-tabs" role="tablist" aria-label="Menu utama">
         <button type="button" class="token-tab" role="tab" id="tab-btn-forum" data-tab="forum-tab" aria-selected="true" tabindex="0">
           ${icon("tasks", 15)}<span>Tugas</span><span id="forum-tab-badge" class="tab-badge"></span>
+        </button>
+        <button type="button" class="token-tab" role="tab" id="tab-btn-riwayat" data-tab="riwayat-tab" aria-selected="false" tabindex="-1">
+          ${icon("clock", 15)}<span>Riwayat</span>
+        </button>
+        <button type="button" class="token-tab" role="tab" id="tab-btn-modern" data-tab="modern-tab" aria-selected="false" tabindex="-1">
+          ${icon("sparkle", 15)}<span>Modern</span>
         </button>
         <button type="button" class="token-tab" role="tab" id="tab-btn-mhs" data-tab="mhs-tab" aria-selected="false" tabindex="-1">
           ${icon("groups", 15)}<span>Kelas</span>
@@ -1490,6 +1496,8 @@
 
       <div class="panel-body">
         <section class="token-tab-content active" role="tabpanel" id="forum-tab-tab" aria-labelledby="tab-btn-forum"></section>
+        <section class="token-tab-content" role="tabpanel" id="riwayat-tab-tab" aria-labelledby="tab-btn-riwayat" hidden></section>
+        <section class="token-tab-content" role="tabpanel" id="modern-tab-tab" aria-labelledby="tab-btn-modern" hidden></section>
         <section class="token-tab-content" role="tabpanel" id="mhs-tab-tab" aria-labelledby="tab-btn-mhs" hidden></section>
         <section class="token-tab-content" role="tabpanel" id="notif-tab-tab" aria-labelledby="tab-btn-notif" hidden></section>
         <section class="token-tab-content" role="tabpanel" id="set-tab-tab" aria-labelledby="tab-btn-set" hidden></section>

@@ -105,12 +105,20 @@
       const modelRaw = localStorage.getItem("gemini_model") || Config.GEMINI.MODEL;
       const model = modelRaw.replace(/"/g, "").trim() || Config.GEMINI.MODEL;
 
+      const generationConfig = { temperature: 0.7, maxOutputTokens: 2048, topP: 0.95, topK: 40 };
+      try {
+        const thinking = String(localStorage.getItem("gemini_thinking_level") || "").replace(/"/g, "").trim();
+        if (["minimal", "low", "medium", "high", "xhigh"].includes(thinking)) {
+          generationConfig.thinkingConfig = { thinkingLevel: thinking };
+        }
+      } catch (_) {}
+
       const res = await fetch(`${Config.GEMINI.ENDPOINT}/${model}:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2048, topP: 0.95, topK: 40 },
+          generationConfig,
         }),
       });
 

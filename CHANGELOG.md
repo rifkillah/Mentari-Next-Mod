@@ -1,5 +1,29 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.3 — Riwayat Forum dan fitur Mentari Mod v2.3.0
+
+### Riwayat Forum
+- Tab **Riwayat** baru di panel: topik dan balasan forum yang kamu kirim, dikelompokkan per mata kuliah.
+- Ada tombol **Muat Ulang** untuk mengambil riwayat terbaru dari server MENTARI.
+- Tiap topik punya tautan langsung ke halaman forumnya.
+
+### Kuis, Ujian, dan Mata Kuliah
+- Tab **Modern** berisi menu **Kuis & Evaluasi**, **Ujian**, **Mata Kuliah**, dan **Alat**.
+- **Kuis & Evaluasi**: daftar Pre-Test, Post-Test, dan Kuesioner beserta status selesai/belum.
+- **Auto-Pilot Kuis & Evaluasi**: membuka kuis/kuesioner yang belum selesai satu per satu, dengan panel kecil di halaman kuis untuk lanjut atau berhenti.
+- **Ujian**: mendeteksi section UTS/UAS dari data mata kuliah.
+- **Mata Kuliah**: daftar mata kuliah, progres pertemuan, dan materi yang bisa dibuka atau diunduh.
+- **Rekap Tugas Forum**: unduh rekap forum diskusi sebagai file Word (.doc).
+- **Lembar Jawaban UNPAM**: lembar siap cetak dengan kop Yayasan Sasmita Jaya / Universitas Pamulang (Kop Bergaris atau Kop Polos).
+
+### AI
+- Pilihan model Gemini baru: Gemini Helium, Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.6 Flash, dan Gemini 3 Flash Preview.
+- Pengaturan **Thinking Level AI** (Otomatis, Minimal, Low, Medium, High, XHigh) untuk kuis dan forum.
+
+### Catatan rilis ini
+- Versi: `1.3`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.2 — Ringkasan Point KAK SISPEMA dan logo baru
 
 ### Ringkasan Point KAK SISPEMA (khusus beranda mahasiswa)

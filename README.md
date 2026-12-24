@@ -21,7 +21,11 @@
 
 ## ✨ Fitur
 
-- **Panel asisten** dengan tab Tugas, Kelas, Notif, dan Atur, plus Buku Panduan.
+- **Panel asisten** dengan tab Tugas, Riwayat, Modern, Kelas, Notif, dan Atur, plus Buku Panduan.
+- **Riwayat Forum**: topik dan balasan forum yang kamu kirim, per mata kuliah.
+- **Kuis & Evaluasi**: daftar kuis/kuesioner dan **Auto-Pilot** untuk membuka yang belum selesai satu per satu.
+- **Ujian (UTS/UAS)**, **Mata Kuliah** beserta materi, **Rekap Tugas Forum (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
+- **Thinking Level AI** dan pilihan model Gemini terbaru.
 - **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
 - **Forum**: baca topik, balas langsung dari panel, dan salin topik.
 - **Notifikasi** balasan dosen di forum, plus notifikasi browser untuk balasan dosen dan tugas baru.

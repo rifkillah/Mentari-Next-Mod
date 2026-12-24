@@ -273,6 +273,12 @@
         const genConfig = isRetry
           ? { temperature: 0.1, topP: 0.8, topK: 20, maxOutputTokens: 120 }
           : { temperature: CONFIG.GEMINI.TEMPERATURE, topP: CONFIG.GEMINI.TOP_P, topK: CONFIG.GEMINI.TOP_K, maxOutputTokens: CONFIG.GEMINI.MAX_TOKENS };
+        try {
+          const thinking = String(localStorage.getItem("gemini_thinking_level") || "").replace(/"/g, "").trim();
+          if (["minimal", "low", "medium", "high", "xhigh"].includes(thinking)) {
+            genConfig.thinkingConfig = { thinkingLevel: thinking };
+          }
+        } catch (_) {}
 
         try {
           const res = await fetch(`${CONFIG.GEMINI.ENDPOINT}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
