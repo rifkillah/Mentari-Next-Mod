@@ -99,8 +99,7 @@ Proyek ini dilisensikan di bawah [MIT License](LICENSE) - lihat file LICENSE unt
   <p>Dibuat dengan ❤️ untuk mahasiswa UNPAM</p>
 
 [![GitHub](https://img.shields.io/badge/Follow-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/rifkillah)
-[![Instagram](https://img.shields.io/badge/Follow-Instagram-E4405F?style=for-the-badge&logo=instagram)](https://instagram.com/_.chopin)
-[![Support Me](https://img.shields.io/badge/Support_with_Coffee-FF813F?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://saweria.co/chopin)
+[![Instagram](https://img.shields.io/badge/Follow-Instagram-E4405F?style=for-the-badge&logo=instagram)](https://www.instagram.com/rifklh.faris_/)
 
   <p>© 2025 <a href="https://github.com/rifkillah">Rifkillah Muliya Al-faris</a>. All Rights Reserved.</p>
 </div>
