@@ -196,7 +196,8 @@ const intervalId = setInterval(() => {
   // Ganti logo Mentari
   const mentariLogo = document.querySelector('img[src*="MentariLogo-DfuWb4z9.png"]');
   if (mentariLogo) {
-    mentariLogo.src = "https://github.com/user-attachments/assets/bc206a62-4b37-4064-a1af-872e7a157463";
+    const logoExt = globalThis.browser ?? globalThis.chrome;
+    mentariLogo.src = logoExt.runtime.getURL("src/assets/icon-128.png");
     mentariLogo.style.width = "auto";
   }
 
