@@ -4,9 +4,9 @@
   # MENTARI NEXT (MOD)
   ### *Manajemen Terpadu Pembelajaran Daring*
   
-  [![GitHub issues](https://img.shields.io/github/issues/rifkillah/Mentari-Next-Mod-?color=green&style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-/issues)
-  [![GitHub stars](https://img.shields.io/github/stars/rifkillah/Mentari-Next-Mod-?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-/stargazers)
-  [![GitHub license](https://img.shields.io/github/license/rifkillah/Mentari-Next-Mod-?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod-)
+  [![GitHub issues](https://img.shields.io/github/issues/rifkillah/Mentari-Next-Mod?color=green&style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod/issues)
+  [![GitHub stars](https://img.shields.io/github/stars/rifkillah/Mentari-Next-Mod?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod/stargazers)
+  [![GitHub license](https://img.shields.io/github/license/rifkillah/Mentari-Next-Mod?style=for-the-badge)](https://github.com/rifkillah/Mentari-Next-Mod)
 </div>
 
 ## Tentang MENTARI
@@ -22,11 +22,11 @@
 ## 📦 Download
 
 <p align="center">
-   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/raw/main/dist/Mentari-Next-Mod-chromium.zip">
+   <a href="https://github.com/rifkillah/Mentari-Next-Mod/raw/main/dist/Mentari-Next-Mod-chromium.zip">
     <img src="https://img.shields.io/badge/⬇%20Chromium-Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Mises-00C853?style=for-the-badge&logo=github&logoColor=white"/>
   </a>
   <br/>
-  <a href="https://github.com/rifkillah/Mentari-Next-Mod-/raw/main/dist/Mentari-Next-Mod-firefox.zip">
+  <a href="https://github.com/rifkillah/Mentari-Next-Mod/raw/main/dist/Mentari-Next-Mod-firefox.zip">
     <img src="https://img.shields.io/badge/⬇%20Firefox-Desktop%20%26%20Android-FF7139?style=for-the-badge&logo=firefox&logoColor=white"/>
   </a>
 </p>
