@@ -1,5 +1,5 @@
 // Ringkasan Point KAK SISPEMA — khusus https://sispema.unpam.ac.id/beranda-mahasiswa
-// Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA oleh Lukman Muludin.
+// Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA.
 (() => {
   const HOST = "sispema.unpam.ac.id";
   const TARGET_PATH = "/beranda-mahasiswa";
@@ -845,7 +845,7 @@
                 <a class="kak-footer-link" href="https://github.com/rifkillah" target="_blank" rel="noopener noreferrer">GitHub</a>
                 <a class="kak-footer-link" href="${IG_DEV}" target="_blank" rel="noopener noreferrer">Instagram</a>
               </div>
-              <div class="kak-copy">© 2026 Rifkillah Muliya Al-faris • Mentari Next (Mod)<br>Logika perhitungan KAK diadaptasi dari ekstensi KAK SISPEMA oleh Lukman Muludin.</div>
+              <div class="kak-copy">© 2026 Rifkillah Muliya Al-faris • Mentari Next (Mod)<br>Logika perhitungan KAK diadaptasi dari ekstensi KAK SISPEMA.</div>
             </div>
           </div>
         </div>

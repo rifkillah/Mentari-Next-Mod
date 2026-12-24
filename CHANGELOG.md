@@ -12,7 +12,7 @@
 - Tautan dokumen resmi SK-KAK (SK-KAK.pdf).
 - Tombol muat ulang data, tombol "Coba Lagi", dan pesan jelas bila sesi login berakhir.
 - Tampilan mengikuti tema terang/gelap dan responsif di layar HP.
-- Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA oleh Lukman Muludin.
+- Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA.
 
 ### Logo dan tampilan
 - **Logo ekstensi baru** (MOD NEXT) untuk ikon ekstensi, popup, panel, notifikasi, halaman login, dan README.
