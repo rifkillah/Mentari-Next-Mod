@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
-  "version": "1.1",
-  "description": "Tingkatkan pengalaman belajar di MENTARI UNPAM: pelacakan forum, asisten AI, bantuan quiz, dan manajemen presensi.",
+  "version": "1.2",
+  "description": "Tingkatkan pengalaman belajar di MENTARI UNPAM: forum, asisten AI, quiz, presensi, dan ringkasan point KAK SISPEMA.",
   "permissions": ["scripting", "activeTab"],
   "browser_specific_settings": {
     "gecko": {
@@ -15,6 +15,7 @@
   },
   "host_permissions": [
     "https://mentari.unpam.ac.id/*",
+    "https://sispema.unpam.ac.id/*",
     "https://generativelanguage.googleapis.com/*"
   ],
   "action": {
@@ -82,6 +83,10 @@
         "src/content/QuickSurvey.js",
         "src/content/khsSurvey.js"
       ]
+    },
+    {
+      "matches": ["https://sispema.unpam.ac.id/beranda-mahasiswa*"],
+      "js": ["src/content/kakSispema.js"]
     },
     {
       "matches": [

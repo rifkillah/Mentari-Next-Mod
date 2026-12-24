@@ -1,5 +1,27 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.2 — Ringkasan Point KAK SISPEMA dan logo baru
+
+### Ringkasan Point KAK SISPEMA (khusus beranda mahasiswa)
+- Fitur **Ringkasan Point KAK** hanya muncul di `https://sispema.unpam.ac.id/beranda-mahasiswa`.
+- Tombol melayang di pojok kanan bawah membuka popup ringkasan point KAK.
+- Menghitung otomatis point **Prestasi, Rekognisi, Bela Negara, dan Kegiatan Ilmiah** yang sudah divalidasi dari data ajuan di SISPEMA.
+- Ringkasan per kategori, total keseluruhan, dan predikat (Kurang, Baik, Sangat Baik, Unggul).
+- Daftar detail per kategori hanya untuk luaran berstatus "TELAH DIVALIDASI".
+- Memakai sesi login SISPEMA milik pengguna sendiri; data tidak dikirim ke pembuat ekstensi.
+- Tautan dokumen resmi SK-KAK (SK-KAK.pdf).
+- Tombol muat ulang data, tombol "Coba Lagi", dan pesan jelas bila sesi login berakhir.
+- Tampilan mengikuti tema terang/gelap dan responsif di layar HP.
+- Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA oleh Lukman Muludin.
+
+### Logo dan tampilan
+- **Logo ekstensi baru** (MOD NEXT) untuk ikon ekstensi, popup, panel, notifikasi, halaman login, dan README.
+- Logo halaman login kini memakai file lokal di dalam ekstensi, tidak lagi mengambil dari URL GitHub.
+
+### Catatan rilis ini
+- Versi: `1.2`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.1 — Fitur baru dari Mentari Enhancer, Mentari Assistant, dan Mentari Antigravity Copilot
 
 Rilis ini menambah banyak fitur baru. Semua fitur berjalan lokal di browser. Tidak ada server tambahan dan tidak perlu kunci aktivasi.
