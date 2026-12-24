@@ -197,8 +197,9 @@ if (window.location.href === "https://mentari.unpam.ac.id/login") {
             "width:100%; margin:10px 0; box-sizing:border-box;";
           let petUrl = "pet.html";
           try {
-            if (typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.getURL === "function") {
-              petUrl = chrome.runtime.getURL("pet.html");
+            const ext = globalThis.browser ?? globalThis.chrome;
+            if (ext && ext.runtime && typeof ext.runtime.getURL === "function") {
+              petUrl = ext.runtime.getURL("pet.html");
             }
           } catch (_) {
             // Extension context invalidated, fallback ke path relatif

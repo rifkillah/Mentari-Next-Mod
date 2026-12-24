@@ -22,36 +22,65 @@
 ## 📦 Download
 
 <p align="center">
-   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/releases/download/v2.0/Mentari-Next-Mod.zip" style="display: block; width: 60%;">
-    <img src="https://img.shields.io/badge/⬇%20Download-Mentari%20Next%20(Mod)-00C853?style=for-the-badge&logo=github&logoColor=white"/>
+   <a href="https://github.com/rifkillah/Mentari-Next-Mod-/raw/main/dist/Mentari-Next-Mod-chromium.zip">
+    <img src="https://img.shields.io/badge/⬇%20Chromium-Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Mises-00C853?style=for-the-badge&logo=github&logoColor=white"/>
+  </a>
+  <br/>
+  <a href="https://github.com/rifkillah/Mentari-Next-Mod-/raw/main/dist/Mentari-Next-Mod-firefox.zip">
+    <img src="https://img.shields.io/badge/⬇%20Firefox-Desktop%20%26%20Android-FF7139?style=for-the-badge&logo=firefox&logoColor=white"/>
   </a>
 </p>
 
-## Cara Instalasi
+## Cara Instalasi (Ekstensi Lokal)
 
-### Windows/macOS (Chrome, Edge, Brave)
+Ekstensi ini berjalan langsung dari folder lokal di banyak browser
+(Chrome, Edge, Brave, Opera, Vivaldi, Firefox, dan Mises).
+
+### Bangun paket
 
 ```
-1️. Unduh file ekstensi mentari-mod.zip
-2️. Ekstrak file zip ke folder di komputer Anda
-3️. Buka browser Chromium (Chrome/Edge/Brave)
-4️. Ketik chrome://extensions/ di address bar
-5️. Aktifkan "Mode Pengembang" (toggle di pojok kanan)
-6️. Klik "Load unpacked" dan pilih folder hasil ekstraksi
-7️. Ekstensi siap digunakan!
+node build.mjs
 ```
+
+Perintah ini membuat:
+
+- `dist/chromium/` — untuk Chrome, Edge, Brave, Opera, Vivaldi, Mises
+- `dist/firefox/` — untuk Firefox desktop dan Firefox Android
+- `dist/Mentari-Next-Mod-chromium.zip` dan `dist/Mentari-Next-Mod-firefox.zip`
+
+### Chrome, Edge, Brave, Opera, Vivaldi (desktop)
+
+```
+1. Buka chrome://extensions/ (Edge: edge://extensions/, Opera: opera://extensions/)
+2. Aktifkan "Developer mode" / "Mode Pengembang"
+3. Klik "Load unpacked" / "Muat yang belum dikemas"
+4. Pilih folder dist/chromium (atau ekstrak Mentari-Next-Mod-chromium.zip, lalu pilih foldernya)
+```
+
+### Firefox (desktop)
+
+```
+1. Buka about:debugging#/runtime/this-firefox
+2. Klik "Load Temporary Add-on..."
+3. Pilih file dist/firefox/manifest.json (atau manifest.json di dalam Mentari-Next-Mod-firefox.zip)
+```
+
+Catatan: add-on hasil muat sementara hilang saat Firefox ditutup.
+Untuk pemakaian permanen di Firefox Developer Edition/Nightly/ESR,
+set `xpinstall.signatures.required` ke `false` di about:config,
+lalu pasang `dist/Mentari-Next-Mod-firefox.zip` lewat about:addons.
 
 ### Mises Browser (iOS/Android)
 
 ```
-1️. Download Mises Browser (AppStore/PlayStore)
-2️. Buka Mises Browser di perangkat Anda
-3️. Ketuk menu (tiga titik) di pojok kanan atas
-4️. Pilih "Extensions"
-5️. Aktifkan "Developer Mode"
-6️. Klik "+ (from .zip/.crx/.user.js)"
-7️. Pilih file Mentari-Next-Mod.zip
-8️. Refresh halaman MENTARI
+1. Download Mises Browser (AppStore/PlayStore)
+2. Buka Mises Browser di perangkat Anda
+3. Ketuk menu (tiga titik) di pojok kanan atas
+4. Pilih "Extensions"
+5. Aktifkan "Developer Mode"
+6. Klik "+ (from .zip/.crx/.user.js)"
+7. Pilih file dist/Mentari-Next-Mod-chromium.zip
+8. Refresh halaman MENTARI
 ```
 
 ## FAQ

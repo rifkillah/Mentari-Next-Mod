@@ -6,3 +6,6 @@
 Thumbs.db
 *.log
 *.zip
+dist/*
+!dist/Mentari-Next-Mod-chromium.zip
+!dist/Mentari-Next-Mod-firefox.zip

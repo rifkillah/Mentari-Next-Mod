@@ -203,7 +203,8 @@ const intervalId = setInterval(() => {
   // Ganti background
   const bgImage = document.querySelector('img[src*="Background-Dt75uuh7.jpg"]');
   if (bgImage) {
-    bgImage.src = chrome.runtime.getURL("src/assets/background.png");
+    const ext = globalThis.browser ?? globalThis.chrome;
+    bgImage.src = ext.runtime.getURL("src/assets/background.png");
     bgImage.style.width = "100%";
     bgImage.style.height = "100%";
     bgImage.style.objectFit = "cover";
