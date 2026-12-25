@@ -21,10 +21,10 @@
 
 ## ✨ Fitur
 
-- **Panel asisten** dengan tab Tugas, Riwayat, Modern, Kelas, Notif, dan Atur, plus Buku Panduan.
+- **Panel asisten** dengan tab Tugas, Riwayat, Kelas, Notif, dan Atur, plus Buku Panduan.
 - **Riwayat Forum**: topik dan balasan forum yang kamu kirim, per mata kuliah.
 - **Auto-Pilot**: tombol di tab Tugas untuk membuka kuis/kuesioner yang belum selesai satu per satu.
-- **Ujian (UTS/UAS)** di tab Modern, serta menu **Dokumen**: **Rekap Tugas Forum (.doc)**, **Rekap Kuis & Evaluasi (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
+- **Ujian (UTS/UAS)** dan **Dokumen** di baris filter tab Tugas (setelah Kuesioner): **Rekap Tugas Forum (.doc)**, **Rekap Kuis & Evaluasi (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
 - **Thinking Level AI** dan pilihan model Gemini terbaru.
 - **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
 - **Forum**: baca topik, balas langsung dari panel, dan salin topik.

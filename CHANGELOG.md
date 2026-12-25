@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.5 — Gabungkan Ujian & Dokumen ke tab Tugas
+
+- Hapus tab **Modern** dari panel.
+- Pindahkan tombol **Ujian** dan **Dokumen** ke baris filter tab **Tugas**, setelah **Kuesioner**.
+- Isi Ujian dan Dokumen tampil di tab Tugas saat tombol dipilih.
+
+### Catatan rilis ini
+- Versi: `1.5`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.4 — Rapikan fitur duplikat
 - Hapus submenu **Kuis & Evaluasi** dan **Mata Kuliah** di tab Modern karena fungsinya sudah ada di tab Tugas.
 - Pindahkan **Auto-Pilot** ke tombol di tab Tugas (mulai/stop antrean kuis dan kuesioner yang belum selesai).

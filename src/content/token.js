@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = "1.4";
+  const APP_VERSION = "1.5";
   console.log("Mentari Next (Mod) Token script loaded.");
 
   const FALLBACK_MODELS = [
@@ -523,20 +523,14 @@
             <div class="empty-desc">Pilih mata kuliah di Mentari agar data forum muncul di sini.</div>
           </div>
         `;
-      } else if (!hasCourses) {
-        html += `
-          <div class="empty-state">
-            <div class="empty-icon" style="color:var(--success-text);background:var(--success-soft);">${ico("check", 28)}</div>
-            <div class="empty-title">Semua Beres!</div>
-            <div class="empty-desc">Tidak ada forum diskusi atau kuis yang menunggu dikerjakan saat ini.</div>
-          </div>
-        `;
       } else {
         const filters = [
           { key: "all", label: "Semua" },
           { key: "forum", label: "Forum" },
           { key: "quiz", label: "Kuis" },
           { key: "kuesioner", label: "Kuesioner" },
+          { key: "ujian", label: "Ujian" },
+          { key: "dokumen", label: "Dokumen" },
         ];
         html += `
           <div class="toolbar-stack">
@@ -554,19 +548,34 @@
                 .join("")}
             </div>
           </div>
-          ${coursesHtml}
-          <div id="forum-empty-filter" class="empty-state" hidden>
-            <div class="empty-icon">${ico("search", 26)}</div>
-            <div class="empty-title">Tidak Ada Hasil Cocok</div>
-            <div class="empty-desc">Coba ubah kata kunci pencarian atau pilih filter lain.</div>
-          </div>
+          <div id="forum-extra-view" class="mn-wrap" hidden></div>
         `;
+        if (!hasCourses) {
+          html += `
+            <div id="forum-empty-all" class="empty-state">
+              <div class="empty-icon" style="color:var(--success-text);background:var(--success-soft);">${ico("check", 28)}</div>
+              <div class="empty-title">Semua Beres!</div>
+              <div class="empty-desc">Tidak ada forum diskusi atau kuis yang menunggu dikerjakan saat ini.</div>
+            </div>
+          `;
+        } else {
+          html += `
+            ${coursesHtml}
+            <div id="forum-empty-filter" class="empty-state" hidden>
+              <div class="empty-icon">${ico("search", 26)}</div>
+              <div class="empty-title">Tidak Ada Hasil Cocok</div>
+              <div class="empty-desc">Coba ubah kata kunci pencarian atau pilih filter lain.</div>
+            </div>
+          `;
+        }
       }
 
       el.innerHTML = html;
       this.initInteractions(list);
       this.updateForumBadge();
-      if (hasCourses) {
+      if (State.forumTypeFilter === "ujian" || State.forumTypeFilter === "dokumen") {
+        this.showExtraView(State.forumTypeFilter);
+      } else if (hasCourses) {
         this.applyFilters();
       }
       this.notifyNewTasks(el);
@@ -1106,7 +1115,12 @@
               chip.setAttribute("aria-pressed", isMatch ? "true" : "false");
             },
           );
-          this.applyFilters();
+          if (filter === "ujian" || filter === "dokumen") {
+            this.showExtraView(filter);
+          } else {
+            this.hideExtraView();
+            this.applyFilters();
+          }
           return;
         }
 
@@ -1168,12 +1182,48 @@
       });
     },
 
+    showExtraView(section) {
+      const view = UIRenderer.byId("forum-extra-view");
+      if (!view) return;
+      view.hidden = false;
+      window.MentariModern?.renderEmbedded?.(section);
+      const forumEl = UIRenderer.byId("forum-tab-tab");
+      if (!forumEl) return;
+      forumEl.querySelectorAll(".course-card, #forum-empty-filter, #forum-empty-all").forEach((node) => {
+        node.hidden = true;
+      });
+    },
+
+    hideExtraView() {
+      const view = UIRenderer.byId("forum-extra-view");
+      if (view) {
+        view.hidden = true;
+        view.innerHTML = "";
+      }
+    },
+
     applyFilters() {
       const forumEl = UIRenderer.byId("forum-tab-tab");
       if (!forumEl) return;
       const q = (State.forumSearch || "").trim().toLowerCase();
       const typeFilter = State.forumTypeFilter || "all";
+      if (typeFilter === "ujian" || typeFilter === "dokumen") {
+        forumEl.querySelectorAll(".course-card").forEach((courseEl) => {
+          courseEl.hidden = true;
+        });
+        const emptyFilter = UIRenderer.byId("forum-empty-filter");
+        if (emptyFilter) emptyFilter.hidden = true;
+        return;
+      }
       let visibleCourses = 0;
+      const emptyAll = UIRenderer.byId("forum-empty-all");
+      if (emptyAll) emptyAll.hidden = true;
+      if (!forumEl.querySelector(".course-card")) {
+        const emptyFilter = UIRenderer.byId("forum-empty-filter");
+        if (emptyFilter) emptyFilter.hidden = true;
+        if (emptyAll) emptyAll.hidden = false;
+        return;
+      }
 
       forumEl.querySelectorAll(".course-card").forEach((courseEl) => {
         const courseSearch = (courseEl.dataset.search || "").toLowerCase();
@@ -3036,6 +3086,9 @@
         },
       );
       window.MentariModern?.renderAll?.();
+      if (State.forumTypeFilter === "ujian" || State.forumTypeFilter === "dokumen") {
+        Renderers.forum.showExtraView(State.forumTypeFilter);
+      }
     },
   };
 

@@ -717,22 +717,16 @@
     `;
   }
 
-  function renderModern() {
+  function renderEmbedded(section) {
     const sr = document.getElementById("token-runner-popup")?.shadowRoot;
-    const el = sr?.getElementById("modern-tab-tab");
+    const el = sr?.getElementById("forum-extra-view");
     if (!el) return;
     injectStyles();
-    const section = modernSection === "dokumen" ? "dokumen" : "ujian";
-    modernSection = section;
-    const body = section === "dokumen" ? renderDokumenSection() : renderUjianSection();
+    const active = section === "dokumen" ? "dokumen" : "ujian";
+    modernSection = active;
     el.innerHTML = `
       <div class="mn-wrap">
-        <div class="mn-pills" role="group" aria-label="Menu fitur modern">
-          <button type="button" class="mn-pill ${section === "ujian" ? "active" : ""}" data-mn-section="ujian">Ujian</button>
-          <button type="button" class="mn-pill ${section === "dokumen" ? "active" : ""}" data-mn-section="dokumen">Dokumen</button>
-        </div>
-
-        ${body}
+        ${active === "dokumen" ? renderDokumenSection() : renderUjianSection()}
       </div>
     `;
   }
@@ -774,8 +768,7 @@
       }
       const section = target.getAttribute("data-mn-section");
       if (section) {
-        modernSection = section;
-        renderModern();
+        renderEmbedded(section);
       }
     });
     host.addEventListener("input", (e) => {
@@ -799,8 +792,10 @@
     } else {
       renderRiwayat();
     }
-    if (activeTab === "modern-tab") renderModern();
-    else renderModern();
+    if (activeTab === "forum-tab") {
+      const filter = ctx?.State?.forumTypeFilter;
+      if (filter === "ujian" || filter === "dokumen") renderEmbedded(filter);
+    }
   }
 
   function onTabChange(tabId) {
@@ -808,8 +803,9 @@
     if (tabId === "riwayat-tab") {
       if (!riwayatLoaded && !riwayatLoading) loadRiwayat();
       else renderRiwayat();
-    } else if (tabId === "modern-tab") {
-      renderModern();
+    } else if (tabId === "forum-tab") {
+      const filter = ctx?.State?.forumTypeFilter;
+      if (filter === "ujian" || filter === "dokumen") renderEmbedded(filter);
     }
   }
 
@@ -842,6 +838,7 @@
       renderHud();
     },
     renderAll,
+    renderEmbedded,
     onTabChange,
     renderHud,
     loadRiwayat,
