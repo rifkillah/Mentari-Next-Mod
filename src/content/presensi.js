@@ -1,6 +1,6 @@
 (() => {
   const Config = {
-    APP_VERSION: '1.5',
+    APP_VERSION: '1.6',
     STYLES: `
       #mentari-presensi-popup {
         position: fixed;

@@ -385,8 +385,19 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(76,175,80,0.2); border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(76,175,80,0.5); }
-        .mode-btn { padding: 4px 8px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #888; font-size: 10px; cursor: pointer; }
-        .mode-btn.active { background: rgba(76,175,80,0.2); border-color: #4CAF50; color: #4CAF50; font-weight: bold; }
+        .mode-btn { padding: 4px 8px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #888; font-size: 10px; cursor: pointer; transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.15s ease; }
+        .mode-btn:hover { transform: translateY(-1px); color: #fff; border-color: #666; }
+        .mode-btn:active { transform: scale(0.95); }
+        .mode-btn.active { background: rgba(76,175,80,0.2); border-color: #4CAF50; color: #4CAF50; font-weight: bold; animation: quizPop 0.22s ease backwards; }
+        #auto-quiz-popup { animation: quizPopupIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+        #toggle-popup, #close-popup { transition: transform 0.16s ease, color 0.16s ease; }
+        #toggle-popup:hover, #close-popup:hover { transform: scale(1.15); }
+        #close-popup:hover { transform: scale(1.15) rotate(90deg); }
+        @keyframes quizPopupIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes quizPop { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+        }
       `;
       document.head.appendChild(style);
       wrap.appendChild(header);

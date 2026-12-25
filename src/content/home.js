@@ -163,6 +163,71 @@ style.textContent = `
     -webkit-font-feature-settings: 'liga';
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Animasi antarmuka login */
+  @keyframes mentariHomeRise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes mentariHomeIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes mentariGoldPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.28); }
+    50% { box-shadow: 0 0 0 7px rgba(212, 175, 55, 0); }
+  }
+  .MuiDrawer-paperAnchorRight.MuiDrawer-paper > * {
+    animation: mentariHomeRise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .MuiDrawer-paperAnchorRight.MuiDrawer-paper > *:nth-child(2) { animation-delay: 0.05s; }
+  .MuiDrawer-paperAnchorRight.MuiDrawer-paper > *:nth-child(3) { animation-delay: 0.1s; }
+  .MuiDrawer-paperAnchorRight.MuiDrawer-paper > *:nth-child(4) { animation-delay: 0.15s; }
+  .MuiDrawer-paperAnchorRight.MuiDrawer-paper > *:nth-child(n+5) { animation-delay: 0.2s; }
+  .MuiTypography-h4 {
+    animation: mentariHomeRise 0.45s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .MuiButton-containedPrimary {
+    position: relative;
+    overflow: hidden;
+  }
+  .MuiButton-containedPrimary:hover {
+    transform: translateY(-2px) scale(1.02) !important;
+    box-shadow: 0 15px 35px rgba(212, 175, 55, 0.4), 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+  }
+  .MuiButton-containedPrimary:active {
+    transform: scale(0.98) !important;
+  }
+  #mentari-info-floating {
+    animation: mentariHomeIn 0.5s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  #mentari-info-floating:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(212, 175, 55, 0.25) !important;
+  }
+  #mentari-info-floating a {
+    transition: color 0.18s ease, transform 0.18s ease;
+    display: inline-flex;
+  }
+  #mentari-info-floating a:hover {
+    color: #b8912a !important;
+    transform: translateY(-2px);
+  }
+  .MuiTypography-h4 {
+    text-shadow: 0 0 0 rgba(212, 175, 55, 0);
+    transition: text-shadow 0.3s ease, letter-spacing 0.3s ease;
+  }
+  .MuiTypography-h4:hover {
+    letter-spacing: 0px !important;
+    text-shadow: 0 4px 18px rgba(212, 175, 55, 0.25);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
 `;
 document.head.appendChild(style);
 
@@ -177,7 +242,7 @@ const intervalId = setInterval(() => {
   // Ganti Konten "Selamat Datang" & "Panduan" dengan Info Mentari Mod
   const welcomeText = document.querySelector(".MuiTypography-h4");
   if (welcomeText && welcomeText.innerText.includes("Selamat Datang")) {
-    welcomeText.innerHTML = "Mentari Next (Mod) v1.5 <span style='font-size:14px; font-weight:500; display:block; margin-top:5px; color:#d4af37;'>The Ultimate Learning Assistant</span>";
+    welcomeText.innerHTML = "Mentari Next (Mod) v1.6 <span style='font-size:14px; font-weight:500; display:block; margin-top:5px; color:#d4af37;'>The Ultimate Learning Assistant</span>";
   }
 
   const welcomeSub = document.querySelector(".MuiTypography-subtitle1");
@@ -235,7 +300,7 @@ const intervalId = setInterval(() => {
       <div style="font-size:11px; color:#4a4d51; display:flex; flex-direction:column; gap:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="opacity:0.6; font-weight:700; text-transform:uppercase; letter-spacing:1px;">Project</span>
-          <span style="color:#1a1c1e; font-weight:800;">Mentari Next (Mod) v1.5</span>
+          <span style="color:#1a1c1e; font-weight:800;">Mentari Next (Mod) v1.6</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="opacity:0.6; font-weight:700; text-transform:uppercase; letter-spacing:1px;">Author</span>

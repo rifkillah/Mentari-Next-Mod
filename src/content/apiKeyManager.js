@@ -22,8 +22,18 @@
         padding: 12px;
         box-sizing: border-box;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        animation: geminiOverlayIn 0.22s ease backwards;
+      }
+      @keyframes geminiOverlayIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes geminiPopupIn {
+        from { opacity: 0; transform: translateY(12px) scale(0.96); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
       }
       .gemini_api-key-popup {
+        animation: geminiPopupIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
         background: #121316;
         color: #f3f4f6;
         width: 380px;
@@ -56,6 +66,18 @@
       }
       #gemini_apiKeyInput:focus {
         border-color: #f97316 !important;
+        box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
+      }
+      .gemini_api-key-popup button {
+        transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      }
+      .gemini_api-key-popup button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        filter: brightness(1.08);
+        box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
+      }
+      .gemini_api-key-popup button:active:not(:disabled) {
+        transform: scale(0.96);
       }
       .mentari-api-spin {
         display: inline-block;
@@ -64,6 +86,13 @@
       @keyframes mentari-api-spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
       }
       @media (max-width: 600px) {
         .gemini_api-key-popup {

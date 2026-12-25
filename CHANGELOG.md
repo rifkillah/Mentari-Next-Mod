@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.6 — Animasi antarmuka
+
+- Tambah animasi ringan di panel utama, popup, halaman login, tab Modern/Riwayat, Quiz Helper, kotak diskusi AI, dan dialog API key.
+- Animasi mencakup munculnya kartu, hover tombol, perpindahan tab, chip filter, dan ikon status.
+- Semua animasi berhenti otomatis bila pengguna mengaktifkan pengurangan gerak (`prefers-reduced-motion`).
+
+### Catatan rilis ini
+- Versi: `1.6`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.5 — Gabungkan Ujian & Dokumen ke tab Tugas
 
 - Hapus tab **Modern** dari panel.

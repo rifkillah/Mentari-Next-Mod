@@ -1288,6 +1288,164 @@
       to { transform: rotate(360deg); }
     }
 
+    /* ===== Animasi antarmuka ===== */
+    @keyframes mentariFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mentariFadeDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mentariPopIn {
+      0% { opacity: 0; transform: scale(0.7); }
+      70% { transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes mentariTabIn {
+      from { transform: scaleX(0); opacity: 0.4; }
+      to { transform: scaleX(1); opacity: 1; }
+    }
+    @keyframes mentariFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes mentariShimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+    @keyframes mentariPulseRing {
+      0% { box-shadow: 0 0 0 0 var(--accent-soft); }
+      70% { box-shadow: 0 0 0 6px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    .panel-header { animation: mentariFadeDown 0.28s ease both; }
+    .popup-logo-img { transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .popup-logo-img:hover { transform: rotate(-6deg) scale(1.08); }
+    .popup-version-badge { animation: mentariPopIn 0.35s 0.08s both; }
+
+    .icon-btn {
+      transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.16s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .token-tab {
+      transition: color 0.18s, background 0.18s, transform 0.16s ease;
+    }
+    .token-tab:hover { transform: translateY(-1px); }
+    .token-tab:active { transform: scale(0.97); }
+    .token-tab[aria-selected="true"]::after {
+      transform-origin: left center;
+      animation: mentariTabIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .tab-badge { animation: mentariPopIn 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+
+    .token-loading-bar {
+      background: linear-gradient(90deg, var(--accent), #fbbf24, var(--accent));
+      background-size: 200% 100%;
+    }
+    .token-loading-bar.active { animation: mentariShimmer 1.1s linear infinite; }
+
+    .summary-bar, .toolbar-stack, .course-card, .student-list-card, .notif-card,
+    .settings-profile, .settings-section, .guide-card-block, .mn-card {
+      animation: mentariFadeUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+    .course-card:nth-child(2), .notif-card:nth-child(2), .settings-section:nth-child(2) { animation-delay: 0.04s; }
+    .course-card:nth-child(3), .notif-card:nth-child(3), .settings-section:nth-child(3) { animation-delay: 0.08s; }
+    .course-card:nth-child(4), .notif-card:nth-child(4) { animation-delay: 0.12s; }
+    .course-card:nth-child(n+5), .notif-card:nth-child(n+5) { animation-delay: 0.15s; }
+
+    .btn {
+      transition: background 0.18s, border-color 0.18s, transform 0.16s ease, box-shadow 0.18s ease;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 38%, transparent);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); box-shadow: none; }
+
+    .chip-btn {
+      transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.15s ease;
+    }
+    .chip-btn:hover { transform: translateY(-1px); }
+    .chip-btn:active { transform: scale(0.95); }
+    .chip-btn.active { animation: mentariPopIn 0.24s ease backwards; }
+
+    .course-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .course-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      border-color: var(--border-strong);
+    }
+    .section-content.active {
+      animation: mentariFadeDown 0.2s ease both;
+    }
+    .section-card:has(.section-content.active) {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .item-row {
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .item-row:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .search-input { transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+    .search-input:focus {
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .topic-card, .forum-reply-form {
+      animation: mentariFadeUp 0.22s ease backwards;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .topic-card:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+
+    .student-row {
+      transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    }
+    .student-row:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateX(2px);
+    }
+    .student-avatar { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .student-row:hover .student-avatar { transform: scale(1.08); }
+
+    .notif-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .notif-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+      border-color: var(--accent);
+    }
+
+    .segmented-btn {
+      transition: background 0.18s, color 0.18s, transform 0.15s ease;
+    }
+    .segmented-btn:hover { transform: translateY(-1px); }
+    .segmented-btn.active { animation: mentariPopIn 0.22s ease backwards; }
+    .slider { transition: background 0.2s ease, box-shadow 0.2s ease; }
+    input:checked + .slider { box-shadow: 0 0 0 3px var(--accent-soft); }
+    .slider::before { transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .settings-avatar { animation: mentariPopIn 0.35s ease both; }
+    .mentari-model-item { transition: background 0.18s, border-color 0.18s, transform 0.16s ease; }
+    .mentari-model-item:hover { transform: translateX(2px); }
+
+    .empty-state { animation: mentariFadeUp 0.3s ease both; }
+    .empty-icon {
+      animation: mentariFloat 3s ease-in-out infinite, mentariPulseRing 2.6s ease-out infinite;
+    }
+
     @media (max-width: 600px) {
       :host {
         inset: 0;
@@ -1338,9 +1496,11 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .panel-shell, .token-loading-bar, .section-toggle, .btn, .slider, .slider::before {
-        transition: none !important;
-        animation: none !important;
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
       }
     }
   `;
@@ -1464,7 +1624,7 @@
         <div class="header-brand">
           <img class="popup-logo-img" alt="Mentari Next (Mod)" />
           <span class="popup-title">Mentari Next (Mod)</span>
-          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.5")}</span>
+          <span class="popup-version-badge">v${escapeHtml(appVersion || "1.6")}</span>
         </div>
         <div class="header-actions">
           <button type="button" id="panel-guide-btn" class="icon-btn" title="Buku Panduan" aria-label="Buka Panduan" aria-pressed="false">${icon("help", 16)}</button>

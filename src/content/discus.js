@@ -158,6 +158,34 @@
           box-sizing: border-box;
           max-width: 100%;
           overflow-wrap: anywhere;
+          animation: mentariDiscusIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .mentari-discus-box:hover {
+          border-color: rgba(249, 115, 22, 0.5);
+          box-shadow: 0 6px 18px rgba(249, 115, 22, 0.08);
+        }
+        .mentari-discus-box button {
+          transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+        .mentari-discus-box button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          filter: brightness(1.08);
+          box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
+        }
+        .mentari-discus-box button:active:not(:disabled) {
+          transform: scale(0.96);
+        }
+        @keyframes mentariDiscusIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+          }
         }
         @media (max-width: 600px) {
           .mentari-discus-box {

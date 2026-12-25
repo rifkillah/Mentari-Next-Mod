@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = "1.5";
+  const APP_VERSION = "1.6";
   console.log("Mentari Next (Mod) Token script loaded.");
 
   const FALLBACK_MODELS = [
