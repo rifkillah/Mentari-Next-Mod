@@ -15,9 +15,7 @@
 
 **MENTARI NEXT (MOD)** hadir sebagai ekstensi browser yang memperkaya platform ini dengan berbagai fitur tambahan untuk memaksimalkan produktivitas dalam pembelajaran daring.
 
-<div align="center">
-  <img width="1920" height="887" alt="{9292697D-E7C6-449D-839F-CCAC2C95D736}" src="https://github.com/user-attachments/assets/44c82042-ae47-447c-aef1-ab86b9926409" />
-</div>
+
 
 ## ✨ Fitur
 
