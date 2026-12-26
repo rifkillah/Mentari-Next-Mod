@@ -37,6 +37,7 @@
 - **Asisten AI Gemini**: bantu jawab kuis, saran tanggapan forum, dan chatbot AI melayang.
 - **Kuesioner cepat** di MENTARI dan MyUNPAM/KHS, auto isi kuesioner, auto selesai kuis.
 - **Presensi MyUNPAM** dan ringkasannya.
+- **Tombol Satu Unpam** di samping Presensi pada tab Tugas, plus bypass halaman **Konfirmasi Redirect** SATU UNPAM untuk MyUNPAM.
 - **Ringkasan Point KAK SISPEMA** di halaman `https://sispema.unpam.ac.id/beranda-mahasiswa`: hitung otomatis point Prestasi, Rekognisi, Bela Negara, dan Kegiatan Ilmiah yang sudah divalidasi, lengkap dengan predikat dan tautan SK-KAK.
 - **Bagi kelompok mahasiswa** per mata kuliah (acak atau berurutan), pencarian nama/NIM, dan salin daftar mahasiswa.
 - **Catatan pribadi** per mata kuliah.

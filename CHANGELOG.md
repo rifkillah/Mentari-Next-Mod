@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.8 — Bypass Konfirmasi Redirect SSO, tombol Satu Unpam, dan perapian panel
+
+### Bypass Konfirmasi Redirect SSO
+- Tombol **Presensi** dan tautan MyUNPAM tidak berhenti di halaman **Konfirmasi Redirect** SATU UNPAM. Saat halaman konfirmasi muncul untuk domain `my.unpam.ac.id`, ekstensi langsung menuju endpoint redirect MyUNPAM. Berlaku di `satu.unpam.ac.id` dan `satu.sasmitagroup.org`.
+- Halaman konfirmasi untuk domain lain tetap tampil seperti biasa.
+
+### Menu Satu Unpam dan perapian panel
+- Tambah tombol **Satu Unpam** di samping **Presensi** pada tab Tugas. Tombol membuka `https://satu.sasmitagroup.org/` di tab baru.
+- Rapikan tombol **Auto-Pilot**, **Salin Jadwal**, **Presensi**, dan **Satu Unpam** di tab Tugas agar menempel ke kanan dan baris keduanya rata kanan.
+- Perbaiki label versi di panel, popup, halaman login, panduan, Presensi, dan QuickSurvey agar memakai versi rilis terbaru (`v1.8`).
+
 ## v1.7 — Deteksi tenggat, pantau postingan ditarik, dan perbaikan sinkronisasi
 
 ### Perbaikan sinkronisasi MENTARI

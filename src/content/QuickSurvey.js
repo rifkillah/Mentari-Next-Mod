@@ -90,7 +90,7 @@
   }
 
   const SurveyConfig = {
-    APP_VERSION: '1.6',
+    APP_VERSION: '1.8',
     STYLES: `
       #quick-survey-popup-root {
         position: fixed;

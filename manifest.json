@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
-  "version": "1.7",
+  "version": "1.8",
   "description": "Belajar di MENTARI UNPAM: forum, riwayat, AI, auto-pilot kuis, ujian, dokumen, tenggat, dan pantau postingan ditarik.",
   "permissions": ["scripting", "activeTab", "storage"],
   "browser_specific_settings": {
@@ -84,6 +84,14 @@
         "src/content/khsSurvey.js",
         "src/content/myProfile.js"
       ]
+    },
+    {
+      "matches": [
+        "https://satu.unpam.ac.id/domain-confirm*",
+        "https://satu.sasmitagroup.org/domain-confirm*"
+      ],
+      "js": ["src/content/ssoBypass.js"],
+      "run_at": "document_start"
     },
     {
       "matches": ["https://sispema.unpam.ac.id/beranda-mahasiswa*"],

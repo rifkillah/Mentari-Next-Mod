@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = "1.6";
+  const APP_VERSION = "1.8";
   console.log("Mentari Next (Mod) Token script loaded.");
 
   const FALLBACK_MODELS = [
@@ -1035,7 +1035,7 @@
             ${ico("tasks", 15)}
             <span id="forum-summary-text">${list.length ? "Memuat status..." : "Belum ada data mata kuliah"}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; margin-left:auto; text-align:right;">
             <button type="button" id="forum-autopilot-btn" class="btn btn-sm" data-action="toggle-autopilot" title="Mulai atau hentikan Auto-Pilot kuis dan kuesioner yang belum selesai">
               ${ico("bolt", 13)}<span>${window.MentariModern?.isAutoPilotActive?.() ? "Stop Auto-Pilot" : "Auto-Pilot"}</span>
             </button>
@@ -1044,6 +1044,9 @@
             </button>
             <a href="https://my.unpam.ac.id/presensi/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">
               ${ico("presensi", 13)}<span>Presensi</span>${ico("external", 12)}
+            </a>
+            <a href="https://satu.sasmitagroup.org/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" title="Buka portal Satu Unpam">
+              ${ico("external", 13)}<span>Satu Unpam</span>
             </a>
           </div>
         </div>
