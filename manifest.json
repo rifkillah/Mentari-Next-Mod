@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Mentari Next (Mod)",
-  "version": "1.6",
-  "description": "Belajar di MENTARI UNPAM dengan animasi halus: forum, riwayat, asisten AI, auto-pilot kuis, ujian, dokumen, presensi, dan point KAK.",
-  "permissions": ["scripting", "activeTab"],
+  "version": "1.7",
+  "description": "Belajar di MENTARI UNPAM: forum, riwayat, AI, auto-pilot kuis, ujian, dokumen, tenggat, dan pantau postingan ditarik.",
+  "permissions": ["scripting", "activeTab", "storage"],
   "browser_specific_settings": {
     "gecko": {
       "id": "mentari-next-mod@rifkillah.github.io",
@@ -81,7 +81,8 @@
       "js": [
         "src/content/presensi.js",
         "src/content/QuickSurvey.js",
-        "src/content/khsSurvey.js"
+        "src/content/khsSurvey.js",
+        "src/content/myProfile.js"
       ]
     },
     {

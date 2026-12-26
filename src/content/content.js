@@ -17,6 +17,38 @@
     }
   } catch (_err) {}
 
+  // Sinkronkan foto profil dari my.unpam.ac.id (diambil oleh myProfile.js).
+  (function syncProfilePhoto() {
+    const PHOTO_KEY = 'mentari_profile_photo';
+    const applyPhoto = (photo) => {
+      try {
+        if (photo && photo.dataUrl) {
+          localStorage.setItem(
+            PHOTO_KEY,
+            JSON.stringify({
+              dataUrl: photo.dataUrl,
+              username: photo.username || '',
+            }),
+          );
+        } else {
+          localStorage.removeItem(PHOTO_KEY);
+        }
+        window.dispatchEvent(new CustomEvent('mentari-profile-photo'));
+      } catch (_err) {}
+    };
+    try {
+      if (!chrome?.storage?.local) return;
+      chrome.storage.local.get(PHOTO_KEY, (data) => {
+        applyPhoto(data && data[PHOTO_KEY]);
+      });
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes[PHOTO_KEY]) {
+          applyPhoto(changes[PHOTO_KEY].newValue);
+        }
+      });
+    } catch (_err) {}
+  })();
+
   if (!document.getElementById('material-icons-css')) {
     const iconLink = document.createElement('link');
     iconLink.id = 'material-icons-css';
@@ -216,6 +248,130 @@
     stackContainer.insertBefore(btn, themeButton);
     console.log('Mentari Toggle injected to header.');
   }
+
+  // Tampilkan foto profil di avatar header situs Mentari (sebelah tombol tema).
+  (function syncHeaderAvatar() {
+    const PHOTO_KEY = 'mentari_profile_photo';
+    let photoUrl = '';
+    const readPhoto = () => {
+      try {
+        const raw = localStorage.getItem(PHOTO_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        photoUrl = parsed && parsed.dataUrl ? parsed.dataUrl : '';
+      } catch (_err) {
+        photoUrl = '';
+      }
+    };
+    const isVisibleRect = (rect) =>
+      rect.width >= 24 && rect.width <= 72 && rect.height >= 24 && rect.height <= 72 &&
+      Math.abs(rect.width - rect.height) <= 8;
+    const findAvatar = () => {
+      const themeIcon = document.querySelector(
+        'svg[data-testid="DarkModeIcon"], svg[data-testid="LightModeIcon"]',
+      );
+      const scope =
+        themeIcon?.closest?.('.MuiStack-root') ||
+        document.querySelector('header, [class*="AppBar"], [class*="Toolbar"]');
+      if (!scope) return null;
+      const nodes = scope.querySelectorAll(
+        '.MuiAvatar-root, [class*="Avatar"], [class*="avatar"], [class*="profile"], [class*="user"], div, span',
+      );
+      for (const el of nodes) {
+        if (el.closest('#token-runner-popup') || el.closest('#mentari-header-toggle')) continue;
+        if (el.querySelector('img[data-mentari-profile-img]')) return el;
+        const rect = el.getBoundingClientRect();
+        if (!isVisibleRect(rect)) continue;
+        const text = String(el.textContent || '').trim();
+        const classSig = String(
+          typeof el.className === 'string' ? el.className : '',
+        ).toLowerCase();
+        const style = getComputedStyle(el);
+        const isRound =
+          parseFloat(style.borderRadius || '0') >=
+          Math.min(rect.width, rect.height) / 2 - 3;
+        if (/^[A-Z]{1,3}$/.test(text) && el.children.length === 0 && (isRound || /avatar|profile|user/.test(classSig))) {
+          return el;
+        }
+        if (/avatar|profile/.test(classSig) && rect.width >= 24 && rect.width <= 72) {
+          return el;
+        }
+      }
+      return null;
+    };
+    const restoreAvatar = (avatar) => {
+      if (avatar.dataset.mentariProfileApplied !== 'true') return;
+      avatar.innerHTML = avatar.dataset.mentariProfileOrig || '';
+      avatar.style.padding = avatar.dataset.mentariProfileOrigPadding || '';
+      avatar.style.overflow = avatar.dataset.mentariProfileOrigOverflow || '';
+      delete avatar.dataset.mentariProfileApplied;
+      delete avatar.dataset.mentariProfileOrig;
+      delete avatar.dataset.mentariProfileOrigPadding;
+      delete avatar.dataset.mentariProfileOrigOverflow;
+    };
+    const apply = () => {
+      const avatar = findAvatar();
+      if (!avatar) return;
+      if (!photoUrl) {
+        restoreAvatar(avatar);
+        return;
+      }
+      const existing = avatar.querySelector('img[data-mentari-profile-img]');
+      if (existing) {
+        if (existing.getAttribute('src') !== photoUrl) existing.src = photoUrl;
+        return;
+      }
+      avatar.dataset.mentariProfileOrig = avatar.innerHTML;
+      avatar.dataset.mentariProfileOrigPadding = avatar.style.padding || '';
+      avatar.dataset.mentariProfileOrigOverflow = avatar.style.overflow || '';
+      avatar.dataset.mentariProfileApplied = 'true';
+      avatar.textContent = '';
+      avatar.style.padding = '0';
+      avatar.style.overflow = 'hidden';
+      const img = document.createElement('img');
+      img.dataset.mentariProfileImg = 'true';
+      img.src = photoUrl;
+      img.alt = 'Foto Profil';
+      img.style.cssText =
+        'width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;';
+      avatar.appendChild(img);
+    };
+    let avatarTimer = null;
+    const scheduleAvatar = () => {
+      if (avatarTimer) return;
+      avatarTimer = setTimeout(() => {
+        avatarTimer = null;
+        apply();
+      }, 250);
+    };
+    readPhoto();
+    window.addEventListener('mentari-profile-photo', () => {
+      readPhoto();
+      scheduleAvatar();
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === PHOTO_KEY) {
+        readPhoto();
+        scheduleAvatar();
+      }
+    });
+    const start = () => {
+      apply();
+      try {
+        if (document.body) {
+          new MutationObserver(scheduleAvatar).observe(document.body, {
+            childList: true,
+            subtree: true,
+          });
+        }
+      } catch (_err) {}
+      setInterval(scheduleAvatar, 2000);
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
 
   let rafId = 0;
   const scheduleInject = () => {

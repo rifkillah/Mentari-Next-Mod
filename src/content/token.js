@@ -40,6 +40,12 @@
       BROWSER_NOTIF: "mentari_browser_notif",
       BROWSER_NOTIF_SEEN: "mentari_browser_notif_seen",
       BROWSER_TASKS_SEEN: "mentari_browser_tasks_seen",
+      TASK_NOTIFS: "mentari_task_notifs",
+      OPENED_TASKS_SEEN: "mentari_opened_tasks_seen",
+      DEADLINE_NOTIFS_SEEN: "mentari_deadline_notifs_seen",
+      TASK_DETECT: "mentari_task_detect",
+      RETRACTED_NOTIFS: "mentari_retracted_notifs",
+      FORUM_SNAPSHOTS: "mentari_forum_snapshots",
     },
     API: {
       BASE_URL: "https://mentari.unpam.ac.id/api",
@@ -88,6 +94,9 @@
     userInfo: null,
     courseDataList: [],
     lecturerNotifications: [],
+    taskNotifications: [],
+    retractedNotifications: [],
+    realtimeTimer: null,
     isFetching: false,
     currentTab: "forum-tab",
     isGuideOpen: false,
@@ -108,6 +117,392 @@
       .replace(/\[[^\]]+\]/g, "")
       .trim();
     return cleaned || String(rawName || "");
+  };
+
+  // Format waktu forum: DD/MM/YYYY | HH:mm:ss (WIB / UTC+7).
+  const ForumTime = {
+    parse(value) {
+      if (value == null || value === "") return null;
+      if (value instanceof Date)
+        return isNaN(value.getTime()) ? null : value;
+      if (typeof value === "number") {
+        const ms = value < 1e12 ? value * 1000 : value;
+        const d = new Date(ms);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      let str = String(value).trim();
+      if (!str) return null;
+      if (/^\d{10,13}$/.test(str)) {
+        const num = Number(str);
+        const d = new Date(str.length < 13 ? num * 1000 : num);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const hasZone =
+        /(?:Z|[+-]\d{2}:?\d{2})$/i.test(str) || /\b(?:GMT|UTC)\b/i.test(str);
+      if (!hasZone) {
+        const m = str.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/);
+        if (m) {
+          const sec = m[2].length === 5 ? ":00" : "";
+          str = `${m[1]}T${m[2]}${sec}+07:00`;
+        } else if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+          str += "T00:00:00+07:00";
+        } else {
+          const dmy = str.match(
+            /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ |T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/,
+          );
+          if (dmy) {
+            const p = (n) => String(n).padStart(2, "0");
+            const datePart = `${dmy[3]}-${p(dmy[2])}-${p(dmy[1])}`;
+            const timePart =
+              dmy[4] != null
+                ? `${p(dmy[4])}:${dmy[5]}:${dmy[6] || "00"}`
+                : "00:00:00";
+            const d = new Date(`${datePart}T${timePart}+07:00`);
+            return isNaN(d.getTime()) ? null : d;
+          }
+          const d = new Date(str);
+          return isNaN(d.getTime()) ? null : d;
+        }
+      }
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    },
+    format(value) {
+      const d = this.parse(value);
+      if (!d) return "";
+      const w = new Date(d.getTime() + 7 * 3600 * 1000);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${p(w.getUTCDate())}/${p(w.getUTCMonth() + 1)}/${w.getUTCFullYear()} | ${p(w.getUTCHours())}:${p(w.getUTCMinutes())}:${p(w.getUTCSeconds())}`;
+    },
+    editInfo(item, fallback) {
+      const src = item && typeof item === "object" ? item : {};
+      const fb = fallback && typeof fallback === "object" ? fallback : {};
+      const pick = (keys) => {
+        for (const key of keys) {
+          if (src[key] != null && src[key] !== "") return src[key];
+        }
+        for (const key of keys) {
+          if (fb[key] != null && fb[key] !== "") return fb[key];
+        }
+        return null;
+      };
+      const flags = [
+        "is_edit",
+        "is_edited",
+        "isEdit",
+        "isEdited",
+        "edited",
+        "edit",
+        "status_edit",
+        "flag_edit",
+        "is_update",
+        "is_updated",
+      ];
+      const editedKeys = [
+        "edited_at",
+        "editedAt",
+        "update_at",
+        "updated_at",
+        "updatedAt",
+        "tanggal_edit",
+        "waktu_edit",
+        "edit_date",
+      ];
+      const createdRaw = pick([
+        "created_at",
+        "createdAt",
+        "created",
+        "tanggal",
+        "date",
+        "waktu",
+        "timestamp",
+      ]);
+      const editedRaw = pick(editedKeys);
+      const flagRaw = pick(flags);
+      const created = this.parse(createdRaw);
+      const editedAt = this.parse(editedRaw);
+      let edited = false;
+      if (flagRaw !== null) {
+        const s = String(flagRaw).trim().toLowerCase();
+        edited =
+          flagRaw === true ||
+          flagRaw === 1 ||
+          s === "1" ||
+          s === "true" ||
+          s === "yes" ||
+          s === "ya" ||
+          s === "edited";
+      }
+      if (!edited && editedAt && created) {
+        edited = Math.abs(editedAt.getTime() - created.getTime()) > 1500;
+      }
+      const known = flagRaw !== null || editedRaw !== null;
+      return {
+        created,
+        createdText: this.format(createdRaw),
+        editedAt: edited ? editedAt : null,
+        editedText: edited && editedAt ? this.format(editedAt) : "",
+        edited,
+        known,
+      };
+    },
+    metaHtml(item, fallback) {
+      const info = this.editInfo(item, fallback);
+      if (!info.createdText) return "";
+      const badge = info.known
+        ? info.edited
+          ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:9.5px;font-weight:700;" title="${Utils.escapeHtml(info.editedText ? `Diedit: ${info.editedText}` : "Sudah diedit")}">Diedit${info.editedText ? ` • ${Utils.escapeHtml(info.editedText)}` : ""}</span>`
+          : `<span style="padding:1px 5px;border-radius:999px;background:var(--bg-hover);color:var(--text-secondary);font-size:9.5px;font-weight:600;">Tidak diedit</span>`
+        : "";
+      return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 2px;font-size:10px;color:var(--text-secondary);font-variant-numeric:tabular-nums;"><span style="display:inline-flex;align-items:center;gap:4px;">${ico("clock", 10)} ${Utils.escapeHtml(info.createdText)}</span>${badge}</div>`;
+    },
+    DEADLINE_KEYS: [
+      "tanggal_selesai",
+      "tgl_selesai",
+      "selesai",
+      "batas_waktu",
+      "batas_waktu_selesai",
+      "deadline",
+      "deadline_at",
+      "tanggal_deadline",
+      "tgl_deadline",
+      "due_date",
+      "dueDate",
+      "due",
+      "end_date",
+      "endDate",
+      "end_at",
+      "endAt",
+      "end_time",
+      "endTime",
+      "waktu_selesai",
+      "waktu_berakhir",
+      "tanggal_berakhir",
+      "tgl_berakhir",
+      "tanggal_tutup",
+      "close_date",
+      "closed_at",
+      "expired_at",
+      "expiredAt",
+      "kedaluwarsa",
+      "batas",
+      "tenggat",
+      "tanggal_tenggat",
+      "waktu_tutup",
+      "jam_selesai",
+    ],
+    _pick(obj, keys, depth = 0) {
+      if (!obj || typeof obj !== "object" || depth > 2) return null;
+      for (const key of keys) {
+        const val = obj[key];
+        if (val != null && val !== "" && typeof val !== "object") return val;
+      }
+      for (const nest of [
+        "setting_quiz",
+        "setting",
+        "pengaturan",
+        "jadwal",
+        "waktu",
+        "deadline",
+        "batas_waktu",
+        "timer",
+      ]) {
+        const inner = obj[nest];
+        if (inner && typeof inner === "object") {
+          const found = this._pick(inner, keys, depth + 1);
+          if (found != null && found !== "") return found;
+        }
+      }
+      return null;
+    },
+    _parseTextDeadline(text) {
+      const raw = String(text || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!raw) return null;
+      const monthRe =
+        "(januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|agu|ags|september|sept|sep|oktober|okt|november|nov|desember|des)";
+      const monthNum = {
+        januari: 1, jan: 1, februari: 2, feb: 2, maret: 3, mar: 3,
+        april: 4, apr: 4, mei: 5, juni: 6, jun: 6, juli: 7, jul: 7,
+        agustus: 8, agu: 8, ags: 8, september: 9, sep: 9, sept: 9,
+        oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12,
+      };
+      const patterns = [
+        {
+          re: /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/g,
+          build: (m) => ({
+            day: +m[1],
+            month: +m[2],
+            year: +m[3],
+          }),
+        },
+        {
+          re: new RegExp(`(\\d{1,2})\\s+${monthRe}\\s+(\\d{4})`, "gi"),
+          build: (m) => ({
+            day: +m[1],
+            month: monthNum[String(m[2] || "").toLowerCase()] || 0,
+            year: +m[3],
+          }),
+        },
+        {
+          re: new RegExp(`${monthRe}\\s+(\\d{1,2})[ ,]+(\\d{4})`, "gi"),
+          build: (m) => ({
+            day: +m[2],
+            month: monthNum[String(m[1] || "").toLowerCase()] || 0,
+            year: +m[3],
+          }),
+        },
+      ];
+      const kwBefore = /sampai|batas|tenggat|deadline|paling lambat|hingga|selambat|ditutup|berakhir|sebelum|due/i;
+      const nearKw = /sampai|batas|tenggat|deadline|paling lambat|hingga|selambat|ditutup|berakhir|sebelum|due|pukul|jam|wib/i;
+      const candidates = [];
+      for (const p of patterns) {
+        p.re.lastIndex = 0;
+        let m;
+        while ((m = p.re.exec(raw))) {
+          const ctx = raw.slice(
+            Math.max(0, m.index - 70),
+            Math.min(raw.length, m.index + m[0].length + 40),
+          );
+          if (!nearKw.test(ctx)) continue;
+          const o = p.build(m);
+          if (!o.year || !o.month || !o.day) continue;
+          if (o.month < 1 || o.month > 12 || o.day < 1 || o.day > 31) continue;
+          candidates.push({ ...o, index: m.index, end: m.index + m[0].length });
+        }
+      }
+      if (!candidates.length) return null;
+      const best =
+        candidates.find((c) =>
+          kwBefore.test(raw.slice(Math.max(0, c.index - 70), c.index)),
+        ) || candidates[0];
+      let hour = null;
+      let min = 0;
+      let sec = 0;
+      const tail = raw.slice(best.end, best.end + 70);
+      let tm = tail.match(/(?:pukul|jam)\s*[:.]?\s*(\d{1,2})[:.](\d{2})(?::(\d{2}))?/i);
+      if (!tm) tm = tail.match(/^[\s,|(]+(\d{1,2})[:.](\d{2})(?::(\d{2}))?/);
+      if (!tm) tm = tail.match(/(?:pukul|jam)\s*[:.]?\s*(\d{1,2})\b/i);
+      if (tm) {
+        hour = +tm[1];
+        min = tm[2] != null ? +tm[2] : 0;
+        sec = tm[3] != null ? +tm[3] : 0;
+      }
+      if (hour == null) {
+        hour = 23;
+        min = 59;
+        sec = 59;
+      }
+      if (hour > 23 || min > 59 || sec > 59) return null;
+      const p2 = (n) => String(n).padStart(2, "0");
+      const d = new Date(
+        `${best.year}-${p2(best.month)}-${p2(best.day)}T${p2(hour)}:${p2(min)}:${p2(sec)}+07:00`,
+      );
+      return isNaN(d.getTime()) ? null : d;
+    },
+    deadline(item, fallback) {
+      const srcs = [item, fallback].filter(
+        (x) => x && typeof x === "object",
+      );
+      const pick = (keys) => {
+        for (const src of srcs) {
+          const val = this._pick(src, keys);
+          if (val != null && val !== "") return val;
+        }
+        return null;
+      };
+      const pickItem = (keys) => {
+        const val = this._pick(item, keys);
+        return val != null && val !== "" ? val : null;
+      };
+      const endRaw = pick(this.DEADLINE_KEYS);
+      let at = this.parse(endRaw);
+      if (
+        !at &&
+        endRaw &&
+        /^\d{1,2}:\d{2}(?::\d{2})?$/.test(String(endRaw).trim())
+      ) {
+        const dateRaw = pick([
+          "tanggal_selesai",
+          "tgl_selesai",
+          "tanggal",
+          "date",
+          "tanggal_mulai",
+          "tgl_mulai",
+          "created_at",
+        ]);
+        const d = dateRaw ? this.parse(dateRaw) : null;
+        if (d) {
+          const p = (n) => String(n).padStart(2, "0");
+          const w = new Date(d.getTime() + 7 * 3600 * 1000);
+          const parts = String(endRaw).trim().split(":").map(Number);
+          const combined = new Date(
+            `${w.getUTCFullYear()}-${p(w.getUTCMonth() + 1)}-${p(w.getUTCDate())}T${p(parts[0])}:${p(parts[1])}:${p(parts[2] || 0)}+07:00`,
+          );
+          if (!isNaN(combined.getTime())) at = combined;
+        }
+      }
+      if (!at) {
+        const contentRaw = pickItem([
+          "konten",
+          "deskripsi",
+          "description",
+          "content",
+          "keterangan",
+          "instruksi",
+          "catatan",
+          "materi",
+        ]);
+        if (contentRaw) at = this._parseTextDeadline(contentRaw);
+      }
+      const closedFlagRaw = pickItem(["is_closed", "isClosed", "closed", "ditutup"]);
+      const openFlagRaw = pickItem(["is_open", "isOpen", "buka", "terbuka"]);
+      const statusRaw = pickItem(["status", "status_tugas", "status_pengerjaan"]);
+      let closedFlag = false;
+      if (
+        closedFlagRaw === true ||
+        String(closedFlagRaw).trim().toLowerCase() === "true" ||
+        String(closedFlagRaw).trim() === "1"
+      )
+        closedFlag = true;
+      if (
+        openFlagRaw === false ||
+        String(openFlagRaw).trim().toLowerCase() === "false" ||
+        String(openFlagRaw).trim() === "0"
+      )
+        closedFlag = true;
+      if (
+        statusRaw &&
+        /^(closed|tutup|ditutup|expired|ended|berakhir|selesai)$/i.test(
+          String(statusRaw).trim(),
+        )
+      )
+        closedFlag = true;
+      const warningRaw = pickItem(["warningAlert", "warning", "alert", "pesan"]);
+      const warnClosed = Boolean(
+        warningRaw &&
+          /tutup|berakhir|lewat|kedaluwarsa|expired|closed|habis|tidak dapat (?:lagi|menambah|mengumpul|mengirim)|sudah tidak (?:bisa|dapat)/i.test(
+            String(warningRaw),
+          ),
+      );
+      const timeClosed = Boolean(at && Date.now() > at.getTime());
+      return {
+        at,
+        text: at ? this.format(at) : "",
+        closed: closedFlag || warnClosed || timeClosed,
+        closedByFlag: closedFlag || warnClosed,
+      };
+    },
+    isClosedNow(el) {
+      if (!el || !el.dataset) return false;
+      if (el.dataset.closedFlag === "true") return true;
+      const ts = Number(el.dataset.deadlineTs || 0);
+      return Boolean(ts && Date.now() > ts);
+    },
   };
 
   const getEventActionTarget = (event, selector = "[data-action]") => {
@@ -219,6 +614,7 @@
           username: payload.username || payload.name,
           fullname: payload.fullname || payload.name,
           role: payload.role || "Student",
+          prodi: payload.prodi || payload.program_studi || "",
         };
       } catch (e) {
         return null;
@@ -256,7 +652,8 @@
     getNotifScope() {
       try {
         const raw = localStorage.getItem(Config.STORAGE_KEYS.NOTIF_SCOPE);
-        return raw === "all" ? "all" : "mine";
+        if (raw === "all" || raw === "retracted") return raw;
+        return "mine";
       } catch (e) {
         return "mine";
       }
@@ -265,7 +662,7 @@
       try {
         localStorage.setItem(
           Config.STORAGE_KEYS.NOTIF_SCOPE,
-          scope === "all" ? "all" : "mine",
+          scope === "all" || scope === "retracted" ? scope : "mine",
         );
       } catch (e) {}
     },
@@ -316,6 +713,143 @@
       if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
       if (num >= 1000) return (num / 1000).toFixed(1) + "K";
       return num;
+    },
+  };
+
+  const DETECT_TYPES = [
+    { key: "forum", label: "Forum Diskusi", desc: "Forum diskusi utama di pertemuan", default: true },
+    { key: "forumBaru", label: "Forum Tambahan Baru", desc: "Forum tambahan dengan nama atau judul baru", default: true },
+    { key: "tugas", label: "Penugasan Terstruktur", desc: "Tugas atau penugasan terstruktur", default: true },
+    { key: "posttest", label: "Post-Test", desc: "Post-Test dan kuis di pertemuan", default: true },
+    { key: "kuesioner", label: "Kuesioner", desc: "Kuesioner pertemuan", default: true },
+    { key: "pretest", label: "Pre-Test", desc: "Pre-Test pertemuan", default: false },
+    { key: "buku", label: "Buku ISBN", desc: "Materi buku ISBN", default: false },
+    { key: "video", label: "Video Ajar", desc: "Materi video ajar", default: false },
+    { key: "ppt", label: "Power Point", desc: "Materi Power Point", default: false },
+    { key: "artikel", label: "Artikel Riset / Materi Lain", desc: "Artikel riset dan materi lainnya", default: false },
+    { key: "vcon", label: "Link V-Con", desc: "Link video conference seperti Zoom atau Meet", default: false },
+  ];
+
+  const MATERIAL_CATEGORIES = ["buku", "video", "ppt", "artikel", "vcon"];
+  const isMaterialCategory = (cat) => MATERIAL_CATEGORIES.includes(cat);
+
+  const classifySubItem = (i) => {
+    if (!i) return "other";
+    const kt = String(i.kode_template || "").toUpperCase();
+    const tipe = String(i.tipe || "").toUpperCase();
+    const judul = String(i.judul || i.nama_sub_section || "").toLowerCase();
+    const link = String(i.link || "").toLowerCase();
+    const isForum =
+      ["FORUM_DISKUSI", "FORUM"].includes(kt) ||
+      ["FORUM", "FORUM_DISKUSI"].includes(tipe);
+    if (isForum) {
+      const isStandard =
+        kt === "FORUM_DISKUSI" ||
+        tipe === "FORUM_DISKUSI" ||
+        judul.includes("forum diskusi");
+      return isStandard ? "forum" : "forumBaru";
+    }
+    if (kt === "PRE_TEST" || tipe === "PRE_TEST") return "pretest";
+    if (["POST_TEST", "QUIZ"].includes(kt) || ["POST_TEST", "QUIZ"].includes(tipe))
+      return "posttest";
+    if (
+      ["PENUGASAN_TERSTRUKTUR", "ASSIGNMENT"].includes(kt) ||
+      ["ASSIGNMENT", "PENUGASAN_TERSTRUKTUR"].includes(tipe)
+    )
+      return "tugas";
+    if (["KUESIONER", "QUESIONER"].includes(kt) || ["KUESIONER", "QUESIONER"].includes(tipe))
+      return "kuesioner";
+    if (kt === "BUKU_ISBN" || tipe === "BUKU_ISBN") return "buku";
+    if (kt === "VIDEO_AJAR" || tipe === "VIDEO_AJAR") return "video";
+    if (kt === "POWER_POINT" || tipe === "POWER_POINT") return "ppt";
+    if (kt === "ARTIKEL_RISET" || tipe === "ARTIKEL_RISET") return "artikel";
+    if (
+      /VCON|VIDEO_CONFERENCE|ZOOM|MEET|TEAMS|WEBEX/.test(`${kt}|${tipe}`) ||
+      /(zoom\.|meet\.google|teams\.microsoft|webex|vcon)/.test(link) ||
+      /\bv-?con\b|zoom meeting|google meet/.test(judul)
+    )
+      return "vcon";
+    if (["MATERI_LAINNYA", "MATERIAL"].includes(kt) || ["MATERI_LAINNYA", "MATERIAL"].includes(tipe))
+      return "artikel";
+    return "other";
+  };
+
+  const TaskDetect = {
+    defaults() {
+      const out = {};
+      DETECT_TYPES.forEach((t) => {
+        out[t.key] = t.default;
+      });
+      return out;
+    },
+    getAll() {
+      const saved = Utils.get(Config.STORAGE_KEYS.TASK_DETECT);
+      return saved && typeof saved === "object" ? saved : {};
+    },
+    effective(scope = "all") {
+      const saved = this.getAll();
+      const pick = (raw, base) => {
+        const out = { ...base };
+        DETECT_TYPES.forEach((t) => {
+          if (raw && typeof raw[t.key] === "boolean") out[t.key] = raw[t.key];
+        });
+        return out;
+      };
+      const global = pick(saved.all, this.defaults());
+      if (!scope || scope === "all") return global;
+      return pick(saved.courses?.[scope], global);
+    },
+    isEnabled(courseCode, category) {
+      if (!category || category === "other") return false;
+      return this.effective(courseCode || "all")[category] !== false;
+    },
+    set(scope, key, value) {
+      const saved = this.getAll();
+      const target = scope && scope !== "all" ? scope : "all";
+      if (target === "all") {
+        saved.all = { ...this.effective("all"), [key]: Boolean(value) };
+      } else {
+        saved.courses = saved.courses && typeof saved.courses === "object" ? saved.courses : {};
+        saved.courses[target] = { ...this.effective(target), [key]: Boolean(value) };
+      }
+      Utils.save(Config.STORAGE_KEYS.TASK_DETECT, saved);
+    },
+    resetCourse(scope) {
+      const saved = this.getAll();
+      if (!scope || scope === "all") return;
+      if (saved.courses && typeof saved.courses === "object") {
+        delete saved.courses[scope];
+        Utils.save(Config.STORAGE_KEYS.TASK_DETECT, saved);
+      }
+    },
+  };
+
+  const ProfilePhoto = {
+    KEY: "mentari_profile_photo",
+    cache: null,
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        this.cache =
+          parsed && typeof parsed.dataUrl === "string" && parsed.dataUrl
+            ? parsed
+            : null;
+      } catch (_) {
+        this.cache = null;
+      }
+      return this.cache;
+    },
+    getFor(username) {
+      const photo = this.cache || this.load();
+      if (!photo || !photo.dataUrl) return "";
+      if (photo.username && username && String(photo.username) !== String(username))
+        return "";
+      return photo.dataUrl;
+    },
+    refresh() {
+      this.load();
+      Renderers.updateProfileAvatar?.();
     },
   };
 
@@ -526,9 +1060,8 @@
       } else {
         const filters = [
           { key: "all", label: "Semua" },
-          { key: "forum", label: "Forum" },
-          { key: "quiz", label: "Kuis" },
-          { key: "kuesioner", label: "Kuesioner" },
+          { key: "tugas", label: "Tugas" },
+          { key: "selesai", label: "Selesai" },
           { key: "ujian", label: "Ujian" },
           { key: "dokumen", label: "Dokumen" },
         ];
@@ -555,12 +1088,17 @@
             <div id="forum-empty-all" class="empty-state">
               <div class="empty-icon" style="color:var(--success-text);background:var(--success-soft);">${ico("check", 28)}</div>
               <div class="empty-title">Semua Beres!</div>
-              <div class="empty-desc">Tidak ada forum diskusi atau kuis yang menunggu dikerjakan saat ini.</div>
+              <div class="empty-desc">Tidak ada tugas yang menunggu dikerjakan saat ini.</div>
             </div>
           `;
         } else {
           html += `
             ${coursesHtml}
+            <div id="forum-empty-all" class="empty-state" hidden>
+              <div class="empty-icon" style="color:var(--success-text);background:var(--success-soft);">${ico("check", 28)}</div>
+              <div class="empty-title">Semua Beres!</div>
+              <div class="empty-desc">Hore! Tidak ada tugas yang menunggu dikerjakan saat ini. Istirahatlah sejenak.</div>
+            </div>
             <div id="forum-empty-filter" class="empty-state" hidden>
               <div class="empty-icon">${ico("search", 26)}</div>
               <div class="empty-title">Tidak Ada Hasil Cocok</div>
@@ -575,39 +1113,14 @@
       this.updateForumBadge();
       if (State.forumTypeFilter === "ujian" || State.forumTypeFilter === "dokumen") {
         this.showExtraView(State.forumTypeFilter);
-      } else if (hasCourses) {
+      } else {
         this.applyFilters();
       }
       this.notifyNewTasks(el);
     },
 
-    notifyNewTasks(el) {
-      try {
-        const todoRows = Array.from(
-          el.querySelectorAll('.item-row[data-item="true"]'),
-        ).filter((row) => row.querySelector(".item-status.status-todo"));
-        const keys = todoRows
-          .map((row) => `${row.dataset.type || "tugas"}:${row.dataset.name || ""}`)
-          .filter((k) => !k.endsWith(":"));
-        const seen = Utils.get(Config.STORAGE_KEYS.BROWSER_TASKS_SEEN);
-        if (Array.isArray(seen) && seen.length >= 0 && seen.length > 0) {
-          const seenSet = new Set(seen);
-          const fresh = keys.filter((k) => !seenSet.has(k));
-          if (fresh.length) {
-            const lines = fresh.slice(0, 3).map((k) => {
-              const idx = k.indexOf(":");
-              return `• ${k.slice(idx + 1)}`;
-            });
-            showBrowserNotification(
-              `${fresh.length} tugas baru di MENTARI`,
-              lines.join("\n"),
-              "mentari-tasks-" + Date.now(),
-              "https://mentari.unpam.ac.id/",
-            );
-          }
-        }
-        Utils.save(Config.STORAGE_KEYS.BROWSER_TASKS_SEEN, keys);
-      } catch (_) {}
+    notifyNewTasks() {
+      App.syncOpenedTaskNotifications?.();
     },
 
     buildScheduleText() {
@@ -657,22 +1170,51 @@
         (c.data || []).forEach((s) => {
           const items = (s.sub_section || []).filter((i) => {
             const type = i.kode_template || i.tipe || "";
+            const tipe = String(i.tipe || "").toUpperCase();
             const isTask =
               ["PRE_TEST", "POST_TEST", "FORUM_DISKUSI", "PENUGASAN_TERSTRUKTUR"].includes(
                 type,
-              ) || type === "KUESIONER" || type === "QUESIONER";
-            return isTask && i.completion !== true && (i.judul || i.id);
+              ) ||
+              ["KUESIONER", "QUESIONER", "QUIZ", "FORUM", "ASSIGNMENT"].includes(
+                type,
+              ) ||
+              ["QUIZ", "FORUM", "ASSIGNMENT"].includes(tipe);
+            return (
+              isTask &&
+              i.completion !== true &&
+              String(i.completion) !== "true" &&
+              (i.judul || i.id) &&
+              !ForumTime.deadline(i, s).closed
+            );
           });
           if (!items.length) return;
           lines.push(`  ${s.nama_section || "Pertemuan"}`);
           items.forEach((i) => {
-            const type = i.kode_template || i.tipe || "";
-            const label = labelMap[type] || type || "Tugas";
-            const url =
-              Utils.safeUrl(i.link) !== "#"
-                ? Utils.safeUrl(i.link)
-                : `https://mentari.unpam.ac.id/u-courses/${c.kode_course}?accord_pertemuan=${s.kode_section}`;
-            lines.push(`    - [${label}] ${i.judul || "(tanpa judul)"}`);
+            const kt = String(i.kode_template || "").toUpperCase();
+            const tipe = String(i.tipe || "").toUpperCase();
+            const type = kt || tipe;
+            const label =
+              labelMap[type] ||
+              (tipe === "ASSIGNMENT" ? "Tugas" : tipe === "FORUM" ? "Forum" : tipe === "QUIZ" ? "Kuis" : tipe === "QUESIONER" ? "Kuesioner" : type) ||
+              "Tugas";
+            let url = "";
+            if ((kt === "PRE_TEST" || kt === "POST_TEST" || tipe === "QUIZ") && i.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}/exam/${i.id}`;
+            } else if ((kt === "FORUM_DISKUSI" || tipe === "FORUM") && i.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}/forum/${i.id}`;
+            } else if (kt === "KUESIONER" || tipe === "QUESIONER") {
+              url = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}/kuesioner/${s.kode_section}`;
+            } else if ((kt === "PENUGASAN_TERSTRUKTUR" || tipe === "ASSIGNMENT") && i.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}/assignment/${i.id}`;
+            }
+            if (!url && Utils.safeUrl(i.link) !== "#") url = Utils.safeUrl(i.link);
+            if (!url) {
+              url = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}?accord_pertemuan=${s.kode_section}`;
+            }
+            const dl = ForumTime.deadline(i, s);
+            lines.push(
+              `    - [${label}] ${i.judul || "(tanpa judul)"}${dl.at ? ` — Tenggat: ${dl.text}` : ""}`,
+            );
             if (url) lines.push(`      ${url}`);
             coursePending++;
             totalPending++;
@@ -734,25 +1276,28 @@
       const progressPercent =
         totalSorts > 0 ? Math.round((lastCompletedSort / totalSorts) * 100) : 0;
 
-      const sections = allSections.filter((s) => {
-        if (!s.sub_section) return false;
-        const forum = s.sub_section.find(
-          (i) => i.kode_template === "FORUM_DISKUSI" && i.id,
-        );
-        const kuesioner = s.sub_section.find(
-          (i) => i.kode_template === "KUESIONER" || i.tipe === "QUESIONER",
-        );
-        const postTest = s.sub_section.find(
-          (i) => i.kode_template === "POST_TEST" && i.id,
-        );
-        if (kuesioner?.completion === true) return false;
-        if (forum?.warningAlert?.includes("Soal forum diskusi belum tersedia"))
-          return false;
-        const hasCompletedPostTestOnly =
-          !forum && !kuesioner && Boolean(postTest && postTest.completion === true);
-        if (!forum && !kuesioner && !hasCompletedPostTestOnly) return false;
-        return true;
-      });
+      const isTaskItem = (i) => {
+        if (!i) return false;
+        const category = classifySubItem(i);
+        if (category === "other") return false;
+        if (isMaterialCategory(category)) {
+          return (
+            TaskDetect.isEnabled(c.kode_course, category) &&
+            Boolean(i.link || i.file)
+          );
+        }
+        if (category === "kuesioner") return true;
+        if (category === "forum" || category === "forumBaru") {
+          return Boolean(
+            i.id && !/belum tersedia/i.test(String(i.warningAlert || "")),
+          );
+        }
+        return Boolean(i.id || i.link || i.file);
+      };
+
+      const sections = allSections.filter(
+        (s) => Array.isArray(s.sub_section) && s.sub_section.some(isTaskItem),
+      );
 
       const rawName = c.coursename || c.nama_mata_kuliah || c.kode_course || "";
       const sksMatch = rawName.match(/^\[(\d+)\]/);
@@ -819,27 +1364,15 @@
         i && (i.kode_template === "KUESIONER" || i.tipe === "QUESIONER");
       const existingKuesioner = rawSubs.find(isKuesionerSub);
       const nonKuesionerSubs = rawSubs.filter((i) => !isKuesionerSub(i));
-      const kuesionerItem =
-        existingKuesioner ||
-        (c.kode_course && s.kode_section
-          ? {
-              id: `kuesioner-${s.kode_section}`,
-              kode_template: "KUESIONER",
-              tipe: "QUESIONER",
-              judul: "Kuesioner",
-              completion: false,
-            }
-          : null);
-
       const orderedSubs = [...nonKuesionerSubs];
-      if (kuesionerItem) {
+      if (existingKuesioner) {
         const postTestIdx = orderedSubs.findIndex(
-          (i) => i.kode_template === "POST_TEST",
+          (i) => String(i.kode_template || "").toUpperCase() === "POST_TEST",
         );
         if (postTestIdx >= 0) {
-          orderedSubs.splice(postTestIdx + 1, 0, kuesionerItem);
+          orderedSubs.splice(postTestIdx + 1, 0, existingKuesioner);
         } else {
-          orderedSubs.push(kuesionerItem);
+          orderedSubs.push(existingKuesioner);
         }
       }
 
@@ -850,6 +1383,49 @@
 
       if (!itemsHtml.trim()) return "";
 
+      const detectCfg = TaskDetect.effective(c.kode_course);
+      const taskState = (i) => {
+        if (!i)
+          return {
+            category: "other",
+            openedTask: false,
+            preTestAvailable: false,
+            done: false,
+          };
+        const category = classifySubItem(i);
+        const warning = Boolean(String(i.warningAlert || "").trim());
+        const closed = ForumTime.deadline(i, s).closed;
+        const hasContent = Boolean(i.id || i.link || i.file);
+        let available = false;
+        if (category === "forum" || category === "forumBaru")
+          available = Boolean(i.id && !warning && !closed);
+        else if (category === "pretest" || category === "posttest")
+          available = Boolean(i.id && !warning && !closed);
+        else if (category === "tugas") available = hasContent && !warning && !closed;
+        else if (category === "kuesioner") available = !warning && !closed;
+        else if (isMaterialCategory(category))
+          available = Boolean((i.link || i.file) && !warning);
+        const enabled = detectCfg[category] !== false;
+        return {
+          category,
+          openedTask: category !== "other" && enabled && available,
+          preTestAvailable:
+            category === "pretest" && Boolean(i.id) && !warning && !closed,
+          done: i.completion === true || String(i.completion) === "true",
+        };
+      };
+      const states = rawSubs.map(taskState);
+      const taskOpened = states.some((x) => x.openedTask);
+      const completionStates = states.filter(
+        (x) =>
+          (x.openedTask && !isMaterialCategory(x.category)) ||
+          x.preTestAvailable,
+      );
+      const taskComplete =
+        taskOpened &&
+        completionStates.length > 0 &&
+        completionStates.every((x) => x.done);
+
       const sectionId = `sect-${c.kode_course}-${idx}`;
       const sectionUrl = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}?accord_pertemuan=${s.kode_section}`;
       const sectionSearch = [s.nama_section, s.kode_section]
@@ -857,7 +1433,7 @@
         .join(" ");
 
       return `
-        <div class="section-card" data-search="${Utils.escapeHtml(sectionSearch)}">
+        <div class="section-card" data-search="${Utils.escapeHtml(sectionSearch)}" data-task-open="${taskOpened ? "true" : "false"}" data-task-complete="${taskComplete ? "true" : "false"}">
           <button type="button" class="section-header" data-action="toggle-section" data-target="${Utils.escapeHtml(sectionId)}" aria-expanded="false">
             <div class="section-header-left">
               <span class="section-header-icon">${ico("book", 13)}</span>
@@ -883,23 +1459,50 @@
     },
 
     renderItem(i, s, c) {
-      const isQuiz = ["PRE_TEST", "POST_TEST"].includes(i.kode_template);
-      const isForum = i.kode_template === "FORUM_DISKUSI";
+      const kt = String(i.kode_template || "").toUpperCase();
+      const tipe = String(i.tipe || "").toUpperCase();
+      const isQuiz =
+        ["PRE_TEST", "POST_TEST", "QUIZ"].includes(kt) ||
+        ["QUIZ", "PRE_TEST", "POST_TEST"].includes(tipe);
+      const isForum =
+        ["FORUM_DISKUSI", "FORUM"].includes(kt) ||
+        ["FORUM", "FORUM_DISKUSI"].includes(tipe);
       const isMaterial = [
         "BUKU_ISBN",
         "VIDEO_AJAR",
         "POWER_POINT",
         "ARTIKEL_RISET",
         "MATERI_LAINNYA",
-      ].includes(i.kode_template);
-      const isKuesioner =
-        i.kode_template === "KUESIONER" || i.tipe === "QUESIONER";
-      const isTugas = i.kode_template === "PENUGASAN_TERSTRUKTUR";
+      ].includes(kt);
+      const isKuesioner = kt === "KUESIONER" || tipe === "QUESIONER";
+      const isTugas =
+        ["PENUGASAN_TERSTRUKTUR", "ASSIGNMENT"].includes(kt) ||
+        ["ASSIGNMENT", "PENUGASAN_TERSTRUKTUR"].includes(tipe);
 
       if (isMaterial && !i.link && !i.file) return "";
-      if (isTugas && !i.link && !i.file) return "";
+      if (isTugas && !i.id && !i.link && !i.file) return "";
       if (!isQuiz && !isForum && !isMaterial && !isKuesioner && !isTugas)
         return "";
+
+      const isPreTest = kt === "PRE_TEST" || tipe === "PRE_TEST";
+      const itemWarning = Boolean(String(i.warningAlert || "").trim());
+      const deadline = ForumTime.deadline(i, s);
+      const closedApplies = isForum || isQuiz || isTugas || isKuesioner;
+      const isClosed = closedApplies && deadline.closed;
+      const hasContent = Boolean(i.id || i.link || i.file);
+      const isOpened = isForum
+        ? Boolean(i.id && !itemWarning && !isClosed)
+        : isQuiz
+          ? Boolean(i.id && !itemWarning && !isClosed)
+          : isTugas
+            ? hasContent && !itemWarning && !isClosed
+            : isKuesioner
+              ? !itemWarning && !isClosed
+              : Boolean(i.link || i.file);
+      const isFinished = i.completion === true || String(i.completion) === "true";
+      const category = classifySubItem(i);
+      const detectOn = TaskDetect.isEnabled(c.kode_course, category);
+      const isTaskMenu = isOpened && detectOn && category !== "other";
 
       let cardUrl = "#";
       let actionUrl = "#";
@@ -939,7 +1542,7 @@
           actionLabel = "Download";
           actionIcon = "download";
         }
-        iconName = this.getMaterialIcon(i.kode_template);
+        iconName = this.getMaterialIcon(kt);
       } else if (isKuesioner) {
         cardUrl =
           c.kode_course && s.kode_section
@@ -954,9 +1557,14 @@
         iconClass = "icon-material";
         iconName = "doc";
         actionLabel = "Lihat Tugas";
-        if (i.link) actionUrl = Utils.safeUrl(i.link);
-        else if (i.file)
+        if (i.id) {
+          cardUrl = `https://mentari.unpam.ac.id/u-courses/${c.kode_course}/assignment/${i.id}`;
+          actionUrl = cardUrl;
+        } else if (i.link) {
+          actionUrl = Utils.safeUrl(i.link);
+        } else if (i.file) {
           actionUrl = `https://mentari.unpam.ac.id/api/file/${encodeURIComponent(i.file)}`;
+        }
       }
 
       const itemType = isForum
@@ -969,32 +1577,43 @@
               ? "tugas"
               : "material";
 
-      const isFinished = i.completion === true;
-      const statusClass = isFinished ? "status-done" : "status-todo";
-      const statusText = isFinished ? "Selesai" : "Belum";
+      if (isClosed && (isQuiz || isKuesioner)) {
+        actionUrl = "#";
+      }
 
-      const btnIcon = isFinished ? "lock" : actionIcon;
-      const btnTitle = isFinished ? "Sudah Selesai" : actionLabel;
+      const statusClass = isFinished
+        ? "status-done"
+        : isClosed
+          ? "status-closed"
+          : "status-todo";
+      const statusText = isFinished ? "Selesai" : isClosed ? "Ditutup" : "Belum";
+      const statusIcon = isFinished ? "check" : isClosed ? "lock" : "clock";
+
+      const btnIcon = actionIcon;
+      const btnTitle = actionLabel;
 
       let rightActionHtml = "";
       if (actionUrl !== "#") {
-        if (isFinished) {
-          rightActionHtml = `<button type="button" class="btn btn-icon-sq" title="${Utils.escapeHtml(btnTitle)}" disabled>${ico("lock", 14)}</button>`;
-        } else {
-          const variantClass =
-            actionLabel === "Download" ? "btn-success" : "btn-primary";
-          rightActionHtml = `<a href="${Utils.escapeHtml(actionUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-icon-sq ${variantClass}" title="${Utils.escapeHtml(btnTitle)}">${ico(btnIcon, 14)}</a>`;
-        }
+        const variantClass =
+          actionLabel === "Download" ? "btn-success" : "btn-primary";
+        rightActionHtml = `<a href="${Utils.escapeHtml(actionUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-icon-sq ${variantClass}" title="${Utils.escapeHtml(btnTitle)}">${ico(btnIcon, 14)}</a>`;
+      } else if (isClosed) {
+        rightActionHtml = `<span class="btn btn-icon-sq" style="opacity:0.55;cursor:not-allowed;" title="Ditutup karena tenggat waktu lewat">${ico("lock", 14)}</span>`;
       }
 
       const forumKonten = isForum && i.konten ? i.konten.trim() : "";
       const forumKontenId = `fk-${i.id}`;
       const itemSearch = [i.judul, itemType].filter(Boolean).join(" ");
 
-      return `
-        <div class="item-row${isFinished ? " completed-item" : ""}"
+            return `
+        <div class="item-row${isFinished ? " completed-item" : ""}${isClosed ? " closed-item" : ""}"
           data-item="true"
           data-type="${itemType}"
+          data-tugas="${isTaskMenu ? "true" : "false"}"
+          data-opened="${isOpened ? "true" : "false"}"
+          data-closed="${isClosed ? "true" : "false"}"
+          data-closed-flag="${deadline.closedByFlag ? "true" : "false"}"
+          data-deadline-ts="${deadline.at ? deadline.at.getTime() : ""}"
           data-name="${Utils.escapeHtml(i.judul)}"
           data-search="${Utils.escapeHtml(itemSearch)}"
           ${cardUrl !== "#" ? `data-action="open-url" data-url="${Utils.escapeHtml(cardUrl)}"` : ""}>
@@ -1003,7 +1622,8 @@
             <div class="item-info">
               <div class="item-title">${Utils.escapeHtml(i.judul)}</div>
               <div class="item-meta">
-                <span class="item-status ${statusClass}">${ico(isFinished ? "check" : "clock", 10)} ${statusText}</span>
+                <span class="item-status ${statusClass}">${ico(statusIcon, 10)} ${statusText}</span>
+                ${deadline.at ? `<span class="deadline-tag${isClosed ? " closed" : ""}" title="Batas waktu pengerjaan">${ico("clock", 10)} Tenggat: ${Utils.escapeHtml(deadline.text)}${isClosed ? " • Ditutup" : ""}</span>` : ""}
                 ${i.setting_quiz?.duration ? `<span>${ico("clock", 11)} ${Utils.escapeHtml(i.setting_quiz.duration)} min</span>` : ""}
                 ${isQuiz ? `<span class="quiz-participant-status" data-quiz-id="${Utils.escapeHtml(i.id)}">Memuat hasil...</span>` : ""}
               </div>
@@ -1015,8 +1635,13 @@
                   : ""
               }
               ${
-                isForum && i.id
+                isForum && i.id && !isClosed
                   ? `<button type="button" class="btn btn-sm btn-success forum-reply-btn" title="Balas Forum" data-action="open-forum-reply" data-forum-id="${Utils.escapeHtml(i.id)}">${ico("reply", 13)}<span>Balas</span></button>`
+                  : ""
+              }
+              ${
+                isForum && i.id && isClosed
+                  ? `<button type="button" class="btn btn-sm" disabled title="Forum sudah ditutup karena tenggat waktu lewat" style="opacity:0.55;cursor:not-allowed;">${ico("lock", 13)}<span>Ditutup</span></button>`
                   : ""
               }
               ${rightActionHtml}
@@ -1033,7 +1658,8 @@
             <div style="display:flex; justify-content:flex-end; padding:0 10px 4px;">
               <span class="forum-reply-count" data-forum-id="${Utils.escapeHtml(i.id)}" style="font-size:10.5px; font-weight:600; color:var(--accent); display:inline-flex; align-items:center; gap:3px;">${ico("reply", 12)} Reply Kamu: -</span>
             </div>
-            <div class="topics-container" data-forum-id="${Utils.escapeHtml(i.id)}" data-course-code="${Utils.escapeHtml(c.kode_course)}"></div>`
+            <div class="topics-container" data-forum-id="${Utils.escapeHtml(i.id)}" data-course-code="${Utils.escapeHtml(c.kode_course)}" data-closed-flag="${deadline.closedByFlag ? "true" : "false"}" data-deadline-ts="${deadline.at ? deadline.at.getTime() : ""}"></div>
+              `
               : ""
           }
         </div>
@@ -1202,25 +1828,47 @@
       }
     },
 
+    setEmptyState(typeFilter = "all") {
+      const emptyAll = UIRenderer.byId("forum-empty-all");
+      if (!emptyAll) return;
+      const descMap = {
+        tugas:
+          "Hore! Tidak ada tugas yang perlu dikerjakan saat ini. Istirahatlah sejenak.",
+        selesai: "Belum ada tugas yang sudah selesai dikerjakan.",
+        all: "Hore! Tidak ada tugas yang menunggu dikerjakan saat ini. Istirahatlah sejenak.",
+      };
+      const title = emptyAll.querySelector(".empty-title");
+      const desc = emptyAll.querySelector(".empty-desc");
+      if (title)
+        title.textContent =
+          typeFilter === "selesai" ? "Belum Ada yang Selesai" : "Semua Beres!";
+      if (desc) desc.textContent = descMap[typeFilter] || descMap.all;
+    },
+
     applyFilters() {
       const forumEl = UIRenderer.byId("forum-tab-tab");
       if (!forumEl) return;
       const q = (State.forumSearch || "").trim().toLowerCase();
-      const typeFilter = State.forumTypeFilter || "all";
+      const rawFilter = State.forumTypeFilter || "all";
+      // Filter lama (forum/kuis/kuesioner) digabung ke Tugas.
+      const legacyMap = { forum: "tugas", quiz: "tugas", kuesioner: "tugas" };
+      const typeFilter = legacyMap[rawFilter] || rawFilter;
+      if (legacyMap[rawFilter]) State.forumTypeFilter = typeFilter;
+      const emptyFilter = UIRenderer.byId("forum-empty-filter");
+      const emptyAll = UIRenderer.byId("forum-empty-all");
       if (typeFilter === "ujian" || typeFilter === "dokumen") {
         forumEl.querySelectorAll(".course-card").forEach((courseEl) => {
           courseEl.hidden = true;
         });
-        const emptyFilter = UIRenderer.byId("forum-empty-filter");
         if (emptyFilter) emptyFilter.hidden = true;
+        if (emptyAll) emptyAll.hidden = true;
         return;
       }
       let visibleCourses = 0;
-      const emptyAll = UIRenderer.byId("forum-empty-all");
       if (emptyAll) emptyAll.hidden = true;
+      if (emptyFilter) emptyFilter.hidden = true;
       if (!forumEl.querySelector(".course-card")) {
-        const emptyFilter = UIRenderer.byId("forum-empty-filter");
-        if (emptyFilter) emptyFilter.hidden = true;
+        this.setEmptyState(typeFilter);
         if (emptyAll) emptyAll.hidden = false;
         return;
       }
@@ -1234,6 +1882,11 @@
           const sectionSearch = (sectionEl.dataset.search || "").toLowerCase();
           const sectionMatchesQuery =
             !q || courseMatchesQuery || sectionSearch.includes(q);
+          const isTugasFilter = typeFilter === "tugas";
+          const sectionTaskEligible =
+            !isTugasFilter ||
+            (sectionEl.dataset.taskOpen === "true" &&
+              sectionEl.dataset.taskComplete !== "true");
           let visibleItems = 0;
 
           sectionEl
@@ -1241,11 +1894,19 @@
             .forEach((itemEl) => {
               const itemType = itemEl.dataset.type || "other";
               const itemSearch = (itemEl.dataset.search || "").toLowerCase();
+              const isDone = itemEl.classList.contains("completed-item");
               const matchesType =
-                typeFilter === "all" || itemType === typeFilter;
+                typeFilter === "all"
+                  ? true
+                  : isTugasFilter
+                    ? itemEl.dataset.tugas === "true" && !isDone
+                    : typeFilter === "selesai"
+                      ? isDone
+                      : itemType === typeFilter;
               const matchesQuery =
                 !q || sectionMatchesQuery || itemSearch.includes(q);
-              const showItem = matchesType && matchesQuery;
+              const showItem =
+                sectionTaskEligible && matchesType && matchesQuery;
               itemEl.hidden = !showItem;
               if (showItem) visibleItems++;
             });
@@ -1260,8 +1921,13 @@
         if (showCourse) visibleCourses++;
       });
 
-      const emptyFilter = UIRenderer.byId("forum-empty-filter");
-      if (emptyFilter) emptyFilter.hidden = visibleCourses > 0;
+      if (visibleCourses > 0) return;
+      if (q) {
+        if (emptyFilter) emptyFilter.hidden = false;
+        return;
+      }
+      this.setEmptyState(typeFilter);
+      if (emptyAll) emptyAll.hidden = false;
     },
 
     initInteractions() {
@@ -1327,6 +1993,30 @@
         });
     },
 
+    filterTopicReplies(replies, topic, root) {
+      if (!Array.isArray(replies) || !topic) return [];
+      const allowed = new Set([topic.id, root?.id].filter(Boolean));
+      let changed = true;
+      let guard = 0;
+      while (changed && guard < 50) {
+        changed = false;
+        guard += 1;
+        replies.forEach((reply) => {
+          if (
+            reply &&
+            reply.id != null &&
+            !allowed.has(reply.id) &&
+            reply.id_parent != null &&
+            allowed.has(reply.id_parent)
+          ) {
+            allowed.add(reply.id);
+            changed = true;
+          }
+        });
+      }
+      return replies.filter((reply) => reply && allowed.has(reply.id));
+    },
+
     loadTopics(scope = UIRenderer.getRoot(), force = false) {
       if (!scope) return Promise.resolve();
       const tasks = Array.from(scope.querySelectorAll(".topics-container")).map(
@@ -1365,8 +2055,9 @@
           try {
             const result = await ApiService.fetchForumReplies(topic.id);
             const root = result?.id === topic.id ? result : null;
-            const replies =
+            const allReplies =
               root?.data || result?.data || result?.replies || [];
+            const replies = this.filterTopicReplies(allReplies, topic, root);
             const studentReplies = replies.filter((reply) => {
               const nim = String(
                 reply.nim || reply.mahasiswa?.nim || "",
@@ -1377,26 +2068,18 @@
                 Boolean(nim)
               );
             });
-            const ownLevelOne = replies.filter(
+            const ownReplies = replies.filter(
               (reply) =>
-                Number(reply.reply_level) === 1 &&
-                String(reply.nim || reply.mahasiswa?.nim || "").trim() ===
-                  currentNim,
-            );
-            const ownLevelOneIds = new Set(
-              ownLevelOne.map((reply) => reply.id),
-            );
-            const ownLevelTwo = replies.filter(
-              (reply) =>
-                Number(reply.reply_level) === 2 &&
-                ownLevelOneIds.has(reply.id_parent),
+                String(
+                  reply.nim || reply.mahasiswa?.nim || reply.username || "",
+                ).trim() === currentNim,
             );
 
             return {
               topic,
               root,
               studentReplyCount: studentReplies.length,
-              ownReplies: [...ownLevelOne, ...ownLevelTwo],
+              ownReplies,
             };
           } catch (error) {
             return null;
@@ -1406,17 +2089,22 @@
 
       const visibleGroups = replyGroups.filter(Boolean);
       container._forumReplyTargets = visibleGroups.map(
-        ({ topic, root, ownReplies }) => ({
-          id: topic.id,
-          topicId: topic.id,
-          judul: `RE ${root?.judul || topic.judul || "Forum Diskusi"}`,
-          label: `Topik: ${root?.judul || topic.judul || "Forum Diskusi"}`,
-          own: false,
-          replies: ownReplies.map((reply) => ({
-            ...reply,
+        ({ topic, root, ownReplies }) => {
+          const topicDeadline = ForumTime.deadline(topic, root);
+          return {
+            id: topic.id,
             topicId: topic.id,
-          })),
-        }),
+            judul: `RE ${root?.judul || topic.judul || "Forum Diskusi"}`,
+            label: `Topik: ${root?.judul || topic.judul || "Forum Diskusi"}`,
+            own: false,
+            closed: topicDeadline.closed,
+            deadlineTs: topicDeadline.at ? topicDeadline.at.getTime() : null,
+            replies: ownReplies.map((reply) => ({
+              ...reply,
+              topicId: topic.id,
+            })),
+          };
+        },
       );
       const totalReplies = visibleGroups.reduce(
         (total, group) => total + group.ownReplies.length,
@@ -1444,6 +2132,21 @@
           title.innerHTML = `${ico("forum", 14)}<span style="flex:1; min-width:0;">${Utils.escapeHtml(topic.judul || "Forum Diskusi")}</span><span class="item-status status-done" style="flex-shrink:0;">${ico("reply", 10)} ${studentReplyCount}</span>`;
           topicEl.appendChild(title);
 
+          const topicMetaHtml = ForumTime.metaHtml(topic, root);
+          if (topicMetaHtml) {
+            const metaWrap = document.createElement("div");
+            metaWrap.innerHTML = topicMetaHtml;
+            if (metaWrap.firstElementChild) topicEl.appendChild(metaWrap.firstElementChild);
+          }
+          const topicDl = ForumTime.deadline(topic, root);
+          if (topicDl.at) {
+            const dlEl = document.createElement("div");
+            dlEl.style.cssText =
+              "display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0;font-size:10px;color:var(--text-secondary);";
+            dlEl.innerHTML = `<span class="deadline-tag${topicDl.closed ? " closed" : ""}">${ico("clock", 10)} Tenggat: ${Utils.escapeHtml(topicDl.text)}${topicDl.closed ? " • Ditutup" : ""}</span>`;
+            topicEl.appendChild(dlEl);
+          }
+
           const rootContent = document.createElement("div");
           rootContent.style.cssText =
             "margin-top:6px; padding:4px 0; color:var(--text-secondary);";
@@ -1457,7 +2160,8 @@
             const replyEl = document.createElement("div");
             replyEl.style.cssText =
               "margin-top:6px; padding:8px 10px; border-radius:6px; background:var(--accent-soft); border-left:3px solid var(--accent); font-size:11px; color:var(--text-primary);";
-            replyEl.innerHTML = `${Number(reply.reply_level) === 2 ? "<span style='opacity:0.75; margin-right:4px;'>↳ Balasan:</span>" : ""}${this.sanitizeForumHtml(reply.konten || "")}`;
+            const replyMetaHtml = ForumTime.metaHtml(reply, topic);
+            replyEl.innerHTML = `${replyMetaHtml}${Number(reply.reply_level) === 2 ? "<span style='opacity:0.75; margin-right:4px;'>↳ Balasan:</span>" : ""}${this.sanitizeForumHtml(reply.konten || "")}`;
             this.appendForumFiles(replyEl, reply.files);
             topicEl.appendChild(replyEl);
           });
@@ -1494,7 +2198,22 @@
         return;
       }
 
-      const targets = container._forumReplyTargets || [];
+      if (ForumTime.isClosedNow(container)) {
+        container.dataset.closed = "true";
+        container.closest(".item-row")?.classList.add("closed-item");
+        Utils.toast("Forum sudah ditutup karena tenggat waktu lewat");
+        return;
+      }
+
+      const targets = (container._forumReplyTargets || []).filter((target) => {
+        if (target.closed) return false;
+        const ts = Number(target.deadlineTs || 0);
+        return !(ts && Date.now() > ts);
+      });
+      if (!targets.length) {
+        Utils.toast("Forum sudah ditutup karena tenggat waktu lewat");
+        return;
+      }
       const form = document.createElement("div");
       form.className = "forum-reply-form";
       form.innerHTML = `
@@ -1609,16 +2328,31 @@
           const parentId = hiddenInput.value;
           const parentTarget = targets
             .flatMap((target) => [
-              { id: target.id, topicId: target.topicId, judul: target.judul },
+              {
+                id: target.id,
+                topicId: target.topicId,
+                judul: target.judul,
+                deadlineTs: target.deadlineTs,
+              },
               ...target.replies.map((reply) => ({
                 id: reply.id,
                 topicId: reply.topicId,
                 judul: target.judul,
+                deadlineTs: target.deadlineTs,
               })),
             ])
             .find((target) => target.id === parentId);
           if (!content || !parentId || !parentTarget) {
             Utils.toast("Pilih parent dan isi jawaban terlebih dahulu");
+            return;
+          }
+          if (
+            ForumTime.isClosedNow(container) ||
+            (parentTarget.deadlineTs &&
+              Date.now() > Number(parentTarget.deadlineTs))
+          ) {
+            Utils.toast("Batas waktu sudah lewat. Forum sudah ditutup.");
+            form.remove();
             return;
           }
 
@@ -1729,25 +2463,26 @@
         const code = String(c.kode_course || "").trim();
         if (!code || code.toUpperCase().includes("PKKMB")) return;
         const participants = Array.isArray(c.peserta) ? c.peserta : [];
-        if (!participants.length) return;
 
         const title = cleanCourseTitle(
           c.coursename || c.nama_mata_kuliah || code,
         );
-        courseOptions.push({ code, title });
+        const courseNims = new Set();
 
         participants.forEach((p) => {
           if (!p?.nim) return;
+          courseNims.add(p.nim);
           if (!map.has(p.nim)) {
             map.set(p.nim, { ...p, _courses: new Set([code]) });
           } else {
             map.get(p.nim)._courses.add(code);
           }
         });
+        courseOptions.push({ code, title, count: courseNims.size });
       });
 
       const all = Array.from(map.values());
-      if (!all.length) {
+      if (!all.length && !courseOptions.length) {
         el.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon">${ico("groups", 28)}</div>
@@ -1808,15 +2543,19 @@
 
       el.innerHTML = `
         <div class="toolbar-stack">
-          <select id="mhs-course-filter" class="settings-select" aria-label="Filter Mata Kuliah">
-            <option value="all"${State.mhsCourseFilter === "all" ? " selected" : ""}>Semua Matkul</option>
+          <div class="mhs-scope-list" role="group" aria-label="Pilih daftar mahasiswa">
+            <button type="button" class="mhs-scope-chip${State.mhsCourseFilter === "all" ? " active" : ""}" data-action="set-mhs-course" data-course="all" aria-pressed="${State.mhsCourseFilter === "all" ? "true" : "false"}">
+              ${ico("groups", 12)}<span>Semua Mahasiswa</span><span class="mhs-scope-count">${all.length}</span>
+            </button>
             ${courseOptions
               .map(
                 (opt) =>
-                  `<option value="${Utils.escapeHtml(opt.code)}"${State.mhsCourseFilter === opt.code ? " selected" : ""}>${Utils.escapeHtml(opt.title)}</option>`,
+                  `<button type="button" class="mhs-scope-chip${State.mhsCourseFilter === opt.code ? " active" : ""}" data-action="set-mhs-course" data-course="${Utils.escapeHtml(opt.code)}" aria-pressed="${State.mhsCourseFilter === opt.code ? "true" : "false"}" title="${Utils.escapeHtml(opt.title)}">
+                    <span>${Utils.escapeHtml(opt.title)}</span><span class="mhs-scope-count">${opt.count}</span>
+                  </button>`,
               )
               .join("")}
-          </select>
+          </div>
           <div class="search-box">
             <span class="search-ico">${ico("search", 14)}</span>
             <input type="text" id="mhs-search-input" class="search-input" placeholder="Cari nama atau NIM..." value="${Utils.escapeHtml(State.mhsSearch)}" autocomplete="off" />
@@ -1825,9 +2564,10 @@
         </div>
         <div class="student-list-card" id="group-maker-card">
           <div class="student-list-header">
-            <div style="display:flex; align-items:center; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
               ${ico("groups", 15)}
               <span>Bagi Kelompok</span>
+              <span id="group-scope-label" class="student-count"></span>
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; align-items:center;">
@@ -1879,18 +2619,17 @@
         }
       });
 
-      el.addEventListener("change", (e) => {
-        const target = getEventElement(e);
-        if (target?.id === "mhs-course-filter") {
-          State.mhsCourseFilter = target.value || "all";
-          this.applyMhsFilter();
-        }
-      });
-
       el.addEventListener("click", (e) => {
         const actionEl = getEventActionTarget(e, "[data-action]");
         if (!actionEl) return;
         const action = actionEl.dataset.action;
+
+        if (action === "set-mhs-course") {
+          e.stopPropagation();
+          State.mhsCourseFilter = actionEl.dataset.course || "all";
+          this.applyMhsFilter();
+          return;
+        }
 
         if (action === "clear-mhs-search") {
           e.stopPropagation();
@@ -1950,9 +2689,9 @@
           if (method === "random") list.sort(() => Math.random() - 0.5);
           const groups = Array.from({ length: count }, () => []);
           list.forEach((student, idx) => groups[idx % count].push(student));
-          try { localStorage.setItem("mentari_groups_v1", JSON.stringify(groups)); } catch (_) {}
+          this._saveGroups(this._currentScope(), groups);
           this._renderGroups(groups);
-          Utils.toast(`${count} kelompok dibuat`);
+          Utils.toast(`${count} kelompok dibuat untuk ${this._scopeLabel()}`);
           return;
         }
 
@@ -1968,26 +2707,60 @@
               return `KELOMPOK ${idx + 1} (${group.length} mahasiswa)\n${lines.join("\n")}`;
             })
             .join("\n\n");
-          Utils.copy(txt, "Data kelompok disalin");
+          Utils.copy(
+            `${this._scopeLabel()}\n\n${txt}`,
+            "Data kelompok disalin",
+          );
           return;
         }
 
         if (action === "delete-groups") {
           e.stopPropagation();
-          try { localStorage.removeItem("mentari_groups_v1"); } catch (_) {}
+          this._saveGroups(this._currentScope(), []);
           this._renderGroups([]);
           Utils.toast("Data kelompok dihapus");
         }
       });
     },
 
-    _loadGroups() {
+    _currentScope() {
+      return State.mhsCourseFilter || "all";
+    },
+
+    _scopeLabel() {
+      const active = UIRenderer.byId("mhs-tab-tab")?.querySelector(
+        ".mhs-scope-chip.active",
+      );
+      const label = active?.querySelector("span")?.textContent?.trim();
+      return label || "Semua Mahasiswa";
+    },
+
+    _loadAllGroups() {
       try {
-        const data = JSON.parse(localStorage.getItem("mentari_groups_v1") || "[]");
-        return Array.isArray(data) ? data : [];
+        const raw = JSON.parse(
+          localStorage.getItem("mentari_groups_v1") || "null",
+        );
+        if (Array.isArray(raw)) return raw.length ? { all: raw } : {};
+        return raw && typeof raw === "object" ? raw : {};
       } catch (_) {
-        return [];
+        return {};
       }
+    },
+
+    _saveGroups(scope, groups) {
+      const map = this._loadAllGroups();
+      const key = scope || "all";
+      if (Array.isArray(groups) && groups.length) map[key] = groups;
+      else delete map[key];
+      try {
+        localStorage.setItem("mentari_groups_v1", JSON.stringify(map));
+      } catch (_) {}
+    },
+
+    _loadGroups(scope = this._currentScope()) {
+      const map = this._loadAllGroups();
+      const groups = map[scope];
+      return Array.isArray(groups) ? groups : [];
     },
 
     _renderGroups(groups) {
@@ -2044,8 +2817,31 @@
       if (countEl) countEl.textContent = String(visibleCount);
       const emptyEl = UIRenderer.byId("mhs-empty-filter");
       if (emptyEl) emptyEl.hidden = visibleCount > 0;
-      const savedGroups = this._loadGroups();
-      if (savedGroups.length) this._renderGroups(savedGroups);
+
+      mhsEl.querySelectorAll(".mhs-scope-chip").forEach((chip) => {
+        const active = (chip.dataset.course || "all") === courseCode;
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+
+      const scopeLabel =
+        courseCode === "all"
+          ? "Semua Mahasiswa"
+          : this._scopeLabel() || "Mata Kuliah";
+      const groupScopeEl = UIRenderer.byId("group-scope-label");
+      if (groupScopeEl) groupScopeEl.textContent = scopeLabel;
+
+      const groupCount = UIRenderer.byId("group-count");
+      if (groupCount) {
+        const max = Math.max(1, visibleCount);
+        groupCount.max = String(max);
+        const current = parseInt(groupCount.value || "0", 10);
+        if (isNaN(current) || current > max) {
+          groupCount.value = String(Math.max(2, Math.min(6, max)));
+        }
+      }
+
+      this._renderGroups(this._loadGroups(courseCode));
     },
 
     _filterNotifs(items = []) {
@@ -2055,15 +2851,28 @@
       const activeAll = list.filter(
         (item) => !dismissed.has(Utils.getNotifId(item)),
       );
-      const activeMine = activeAll.filter((item) => item.isReplyToMe === true);
-      const visibleList = scope === "all" ? activeAll : activeMine;
-      return { scope, activeAll, activeMine, visibleList };
+      const activeMine = activeAll.filter(
+        (item) =>
+          item.isReplyToMe === true ||
+          item.type === "task" ||
+          item.type === "deadline",
+      );
+      const activeRetracted = activeAll.filter(
+        (item) => item.type === "retracted",
+      );
+      const visibleList =
+        scope === "all"
+          ? activeAll
+          : scope === "retracted"
+            ? activeRetracted
+            : activeMine;
+      return { scope, activeAll, activeMine, activeRetracted, visibleList };
     },
 
     notif(items = []) {
       const el = UIRenderer.byId("notif-tab-tab");
-      const { scope, activeAll, activeMine, visibleList } =
-        this._filterNotifs(items);
+      const { scope, activeAll, activeMine, activeRetracted, visibleList } =
+        this._filterNotifs(App.getAllNotifications(items));
 
       const badge = UIRenderer.byId("notif-tab-badge");
       if (badge) {
@@ -2074,10 +2883,10 @@
       if (!el) return;
 
       const toolbarHtml = `
-        <div class="notif-toolbar">
+                  <div class="notif-toolbar">
           <div class="notif-toolbar-top">
             <span style="font-size:11.5px; font-weight:600; color:var(--text-secondary);">
-              ${visibleList.length ? `${visibleList.length} notifikasi` : "Balasan dosen dari forum"}
+              ${visibleList.length ? `${visibleList.length} notifikasi` : "Pemberitahuan MENTARI"}
             </span>
             <div class="notif-toolbar-actions">
               <button type="button" id="notif-refresh-btn" class="btn btn-sm" data-action="refresh-notifs">
@@ -2092,6 +2901,7 @@
             <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">Tampilkan</span>
             <div class="segmented" role="group" aria-label="Filter notifikasi">
               <button type="button" class="segmented-btn${scope === "mine" ? " active" : ""}" data-action="set-notif-scope" data-scope="mine" aria-pressed="${scope === "mine" ? "true" : "false"}">Ke Saya (${activeMine.length})</button>
+              <button type="button" class="segmented-btn${scope === "retracted" ? " active" : ""}" data-action="set-notif-scope" data-scope="retracted" aria-pressed="${scope === "retracted" ? "true" : "false"}">Ditarik (${activeRetracted.length})</button>
               <button type="button" class="segmented-btn${scope === "all" ? " active" : ""}" data-action="set-notif-scope" data-scope="all" aria-pressed="${scope === "all" ? "true" : "false"}">Semua (${activeAll.length})</button>
             </div>
           </div>
@@ -2100,13 +2910,17 @@
 
       if (!visibleList.length) {
         const emptyTitle =
-          scope === "mine" && activeAll.length > 0
-            ? "Belum Ada Balasan ke Kamu"
-            : "Belum Ada Notifikasi";
+          scope === "retracted"
+            ? "Belum Ada Postingan Ditarik"
+            : scope === "mine" && activeAll.length > 0
+              ? "Belum Ada Balasan ke Kamu"
+              : "Belum Ada Notifikasi";
         const emptyDesc =
-          scope === "mine" && activeAll.length > 0
-            ? "Tidak ada balasan dosen pada reply kamu. Klik Semua untuk melihat balasan dosen lainnya."
-            : "Belum ada balasan terbaru dari dosen di forum diskusi kamu.";
+          scope === "retracted"
+            ? "Belum ada topik atau balasan yang hilang dari forum. Ekstensi menyimpan salinan forum setiap pemeriksaan, lalu menandai topik atau balasan yang tidak ada lagi."
+            : scope === "mine" && activeAll.length > 0
+              ? "Tidak ada balasan dosen pada reply kamu. Klik Semua untuk melihat balasan dosen lainnya."
+              : "Belum ada tugas baru atau balasan terbaru dari dosen.";
         el.innerHTML = `
           ${toolbarHtml}
           <div class="empty-state">
@@ -2118,19 +2932,22 @@
         return;
       }
 
-      const dateFmt = {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      };
-
       const cardsHtml = visibleList
         .map((item) => {
           const notifId = Utils.getNotifId(item);
-          const dateLabel = item.date
-            ? new Date(item.date).toLocaleDateString("id-ID", dateFmt)
-            : "-";
+          const dateLabel = ForumTime.format(item.date) || "-";
+          const editedInfo = item.edited
+            ? ForumTime.editInfo({
+                edited: true,
+                edited_at: item.editedAt || null,
+                created_at: item.date || null,
+              })
+            : null;
+          const editBadge = item.editKnown
+            ? item.edited
+              ? `<span style="display:inline-flex;align-items:center;padding:1px 5px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:9.5px;font-weight:700;" title="${Utils.escapeHtml(editedInfo?.editedText ? `Diedit: ${editedInfo.editedText}` : "Sudah diedit")}">Diedit${editedInfo?.editedText ? ` • ${Utils.escapeHtml(editedInfo.editedText)}` : ""}</span>`
+              : `<span style="display:inline-flex;align-items:center;padding:1px 5px;border-radius:999px;background:var(--bg-hover);color:var(--text-secondary);font-size:9.5px;font-weight:600;">Tidak diedit</span>`
+            : "";
           const itemUrl = Utils.safeUrl(item.url);
           const courseLabel = item.courseTitle
             ? `<div class="notif-card-course">${Utils.escapeHtml(item.courseTitle)}</div>`
@@ -2140,14 +2957,17 @@
               ${courseLabel}
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
                 <div style="font-weight:700; font-size:12.5px; color:var(--accent);">${Utils.escapeHtml(item.lecturerName || "Dosen")}</div>
-                <div style="font-size:10.5px; color:var(--text-secondary); display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
-                  ${ico("clock", 11)} ${Utils.escapeHtml(dateLabel)}
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+                  <div style="font-size:10.5px; color:var(--text-secondary); display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums;">
+                    ${ico("clock", 11)} ${Utils.escapeHtml(dateLabel)}
+                  </div>
+                  ${editBadge}
                 </div>
               </div>
               <div class="notif-content" style="font-size:12px; color:var(--text-primary); line-height:1.5; margin-bottom:10px;">${Utils.escapeHtml(item.content)}</div>
               <div class="notif-card-footer">
                 <a href="${Utils.escapeHtml(itemUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">
-                  ${ico("external", 12)}<span>Lihat Diskusi</span>
+                  ${ico("external", 12)}<span>${Utils.escapeHtml(item.urlLabel || "Lihat Diskusi")}</span>
                 </a>
                 <button type="button" class="btn btn-icon-sq btn-danger" data-action="dismiss-notif" data-notif-id="${Utils.escapeHtml(notifId)}" title="Hapus notifikasi" aria-label="Hapus notifikasi">
                   ${ico("trash", 13)}
@@ -2173,9 +2993,13 @@
 
         if (action === "set-notif-scope") {
           e.stopPropagation();
-          const scope = actionEl.dataset.scope === "all" ? "all" : "mine";
+          const rawScope = actionEl.dataset.scope;
+          const scope =
+            rawScope === "all" || rawScope === "retracted"
+              ? rawScope
+              : "mine";
           Utils.setNotifScope(scope);
-          this.notif(State.lecturerNotifications);
+          this.notif(App.getAllNotifications());
           return;
         }
 
@@ -2184,7 +3008,7 @@
           const id = actionEl.dataset.notifId;
           if (id) {
             Utils.addDismissedNotifIds([id]);
-            this.notif(State.lecturerNotifications);
+            this.notif(App.getAllNotifications());
             Utils.toast("Notifikasi dihapus");
           }
           return;
@@ -2193,12 +3017,12 @@
         if (action === "clear-all-notifs") {
           e.stopPropagation();
           const { visibleList } = this._filterNotifs(
-            State.lecturerNotifications,
+            App.getAllNotifications(),
           );
           const ids = visibleList.map((item) => Utils.getNotifId(item));
           if (ids.length) {
             Utils.addDismissedNotifIds(ids);
-            this.notif(State.lecturerNotifications);
+            this.notif(App.getAllNotifications());
             Utils.toast("Semua notifikasi dibersihkan");
           }
           return;
@@ -2223,6 +3047,24 @@
           }
         }
       });
+    },
+
+    updateProfileAvatar() {
+      const root = UIRenderer.getRoot?.() || document;
+      const avatar = root.querySelector(".settings-avatar");
+      if (!avatar) return;
+      const username = State.userInfo?.username || "";
+      const name =
+        State.userInfo?.fullname || State.userInfo?.username || "Mahasiswa UNPAM";
+      const photo = ProfilePhoto.getFor(username);
+      if (photo) {
+        if (avatar.dataset.photo === photo) return;
+        avatar.dataset.photo = photo;
+        avatar.innerHTML = `<img src="${Utils.escapeHtml(photo)}" alt="Foto Profil" />`;
+      } else if (avatar.dataset.photo) {
+        delete avatar.dataset.photo;
+        avatar.textContent = String(name).charAt(0).toUpperCase();
+      }
     },
 
     settings(info) {
@@ -2258,13 +3100,28 @@
         Utils.get(Config.STORAGE_KEYS.AUTO_FINISH_QUIZ) !== false;
       const isBrowserNotif = Utils.get(Config.STORAGE_KEYS.BROWSER_NOTIF) === true;
       const themeMode = Utils.getThemeMode();
+      const detectCourses = Array.isArray(State.courseDataList)
+        ? State.courseDataList
+        : [];
+      const detectScope =
+        el._detectScope &&
+        (el._detectScope === "all" ||
+          detectCourses.some((c) => c.kode_course === el._detectScope))
+          ? el._detectScope
+          : "all";
+      el._detectScope = detectScope;
+      const detectValues = TaskDetect.effective(detectScope);
 
       el._currentModel = currentModel;
       el._liveModelsLoaded = false;
 
+      const profilePhoto = ProfilePhoto.getFor(username);
+
       el.innerHTML = `
         <div class="settings-profile">
-          <div class="settings-avatar">${Utils.escapeHtml(fullname.charAt(0))}</div>
+          <a class="settings-avatar-link" href="https://my.unpam.ac.id/beranda" target="_blank" rel="noopener noreferrer" title="Buka profil di my.unpam" aria-label="Buka profil di my.unpam">
+            <div class="settings-avatar"${profilePhoto ? ` data-photo="${Utils.escapeHtml(profilePhoto)}"` : ""}>${profilePhoto ? `<img src="${Utils.escapeHtml(profilePhoto)}" alt="Foto Profil" />` : Utils.escapeHtml(fullname.charAt(0))}</div>
+          </a>
           <div style="min-width:0;">
             <div class="settings-label">${Utils.escapeHtml(fullname)}</div>
             <div class="settings-desc">${Utils.escapeHtml(username)} &bull; ${Utils.escapeHtml(role)}</div>
@@ -2323,6 +3180,41 @@
 
         <div class="settings-section">
           <div class="settings-section-header">
+            <span style="display:inline-flex;align-items:center;gap:6px;">${ico("tasks", 14)}<span>Deteksi Tugas</span></span>
+          </div>
+          <div style="padding:10px 12px;">
+            <label for="set-detect-scope" style="display:block; font-size:11px; color:var(--text-secondary); margin-bottom:4px;">Berlaku untuk</label>
+            <select id="set-detect-scope" class="settings-select" style="cursor:pointer;">
+              <option value="all" ${detectScope === "all" ? "selected" : ""}>Semua Mata Kuliah</option>
+              ${detectCourses
+                .map((c) => {
+                  const code = c.kode_course || "";
+                  const title = cleanCourseTitle(
+                    c.coursename || c.nama_mata_kuliah || code,
+                  );
+                  return `<option value="${Utils.escapeHtml(code)}" ${detectScope === code ? "selected" : ""}>${Utils.escapeHtml(title)}</option>`;
+                })
+                .join("")}
+            </select>
+            <div id="set-detect-rows" style="margin-top:6px;">
+              ${DETECT_TYPES.map(
+                (t) => `
+                  <div class="settings-row" style="padding:8px 0;">
+                    <div class="settings-row-main">
+                      <div class="settings-row-title">${Utils.escapeHtml(t.label)}</div>
+                      <div class="settings-row-desc">${Utils.escapeHtml(t.desc)}</div>
+                    </div>
+                    <label class="switch"><input type="checkbox" data-detect-type="${t.key}" ${detectValues[t.key] ? "checked" : ""}><span class="slider"></span></label>
+                  </div>
+                `,
+              ).join("")}
+            </div>
+            <button type="button" id="set-detect-reset" class="btn btn-sm" data-action="reset-detect-course" style="margin-top:6px;" ${detectScope === "all" ? "hidden" : ""}>Pakai Pengaturan Semua</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-header">
             <span style="display:inline-flex;align-items:center;gap:6px;">${ico("sparkle", 14)}<span>Konfigurasi Model</span></span>
             <span id="set-model-status" style="font-size:10px; color:var(--text-secondary);">${isCustom ? "Custom" : "Preset"}</span>
           </div>
@@ -2373,6 +3265,23 @@
       }
     },
 
+    updateDetectControls(el) {
+      if (!el) return;
+      const scope = el._detectScope || "all";
+      const values = TaskDetect.effective(scope);
+      el.querySelectorAll("input[data-detect-type]").forEach((input) => {
+        input.checked = values[input.dataset.detectType] !== false;
+      });
+      const resetBtn = UIRenderer.byId("set-detect-reset");
+      if (resetBtn) resetBtn.hidden = scope === "all";
+    },
+
+    refreshTaskViews() {
+      if (Array.isArray(State.courseDataList) && State.courseDataList.length) {
+        Renderers.forum(State.courseDataList);
+      }
+    },
+
     bindSettingsEvents(el) {
       if (!el || el.dataset.delegated === "true") return;
       el.dataset.delegated = "true";
@@ -2380,6 +3289,24 @@
       el.addEventListener("change", (e) => {
         const target = getEventElement(e);
         if (!target) return;
+
+        if (target.id === "set-detect-scope") {
+          el._detectScope = target.value || "all";
+          this.updateDetectControls(el);
+          return;
+        }
+
+        if (target.matches && target.matches("input[data-detect-type]")) {
+          const key = target.dataset.detectType;
+          const scope = el._detectScope || "all";
+          TaskDetect.set(scope, key, target.checked);
+          const meta = DETECT_TYPES.find((t) => t.key === key);
+          Utils.toast(
+            `${meta?.label || key} ${target.checked ? "diaktifkan" : "dinonaktifkan"}${scope === "all" ? "" : " untuk matkul ini"}`,
+          );
+          this.refreshTaskViews();
+          return;
+        }
 
         if (target.id === "set-gemini") {
           Utils.save(Config.STORAGE_KEYS.GEMINI_ENABLED, target.checked);
@@ -2500,6 +3427,15 @@
         const actionEl = getEventActionTarget(e, "[data-action]");
         if (!actionEl) return;
         const action = actionEl.dataset.action;
+
+        if (action === "reset-detect-course") {
+          e.stopPropagation();
+          TaskDetect.resetCourse(el._detectScope);
+          this.updateDetectControls(el);
+          this.refreshTaskViews();
+          Utils.toast("Deteksi tugas memakai pengaturan semua mata kuliah");
+          return;
+        }
 
         if (action === "set-theme") {
           e.stopPropagation();
@@ -2663,18 +3599,200 @@
     },
   };
 
+  const ForumWatch = {
+    _author(item) {
+      if (!item) return { name: "Tidak diketahui", role: "" };
+      const mhs = item.mahasiswa || {};
+      const dosen = item.dosen || {};
+      const nim = String(
+        item.nim || mhs.nim || item.username || mhs.username || "",
+      ).trim();
+      const isLecturer =
+        item.role === "Lecturer" ||
+        (item.id_dosen != null && !nim) ||
+        (!nim && (item.nama_dosen || dosen.nama_dosen));
+      const mhsName =
+        mhs.nama ||
+        mhs.nama_mahasiswa ||
+        mhs.fullname ||
+        mhs.name ||
+        item.nama ||
+        item.fullname ||
+        nim;
+      const dosenName =
+        dosen.nama_dosen || dosen.nama || item.nama_dosen || item.fullname;
+      if (isLecturer) {
+        return { name: dosenName || "Dosen", role: "Dosen" };
+      }
+      return { name: mhsName || "Mahasiswa", role: "Mahasiswa" };
+    },
+    _snippet(item, max = 160) {
+      const text = String(
+        ForumRenderer.cleanForumText(item?.konten || item?.isi || "") || "",
+      )
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text) return "";
+      return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+    },
+    topicSnapshot(topic) {
+      const author = this._author(topic);
+      return {
+        judul: String(topic?.judul || "Forum Diskusi").slice(0, 200),
+        author: author.name,
+        authorRole: author.role,
+        date: topic?.createdAt || topic?.created_at || null,
+        snippet: this._snippet(topic, 200),
+        replies: null,
+      };
+    },
+    replySnapshot(reply) {
+      const author = this._author(reply);
+      return {
+        author: author.name,
+        authorRole: author.role,
+        date: reply?.createdAt || reply?.created_at || null,
+        snippet: this._snippet(reply, 160),
+      };
+    },
+    load() {
+      const raw = Utils.get(Config.STORAGE_KEYS.FORUM_SNAPSHOTS);
+      if (raw && typeof raw === "object" && raw.forums && typeof raw.forums === "object") {
+        return raw;
+      }
+      return { version: 1, forums: {} };
+    },
+    apply(currentForums, now = Date.now()) {
+      const snapshots = this.load();
+      const retractions = [];
+      const forums = Array.isArray(currentForums) ? currentForums : [];
+      let order = 0;
+      forums.forEach((forum) => {
+        if (!forum || !forum.key || !forum.topics) return;
+        const previous = snapshots.forums[forum.key];
+        const hasBaseline = Boolean(previous && previous.topics);
+        const nextTopics = {};
+        const courseTitle = forum.courseTitle || "Mata Kuliah";
+        const url = `https://mentari.unpam.ac.id/u-courses/${encodeURIComponent(forum.courseCode)}/forum/${encodeURIComponent(forum.forumSubId)}`;
+
+        Object.keys(forum.topics).forEach((topicId) => {
+          const entry = forum.topics[topicId];
+          if (!entry) return;
+          const prevTopic = previous?.topics?.[topicId] || null;
+          const repliesKnown = entry.replies !== null && typeof entry.replies === "object";
+          const replies = repliesKnown ? entry.replies : prevTopic?.replies || {};
+          if (hasBaseline && prevTopic && repliesKnown) {
+            Object.keys(prevTopic.replies || {}).forEach((replyId) => {
+              if (Object.prototype.hasOwnProperty.call(replies, replyId)) return;
+              const old = prevTopic.replies[replyId] || {};
+              const author = old.author || "Tidak diketahui";
+              const role = old.authorRole || "";
+              const snippet = old.snippet ? ` Isi terakhir: "${old.snippet}"` : "";
+              retractions.push({
+                id: `retracted-reply-${forum.key}-${topicId}-${replyId}`,
+                type: "retracted",
+                retractedKind: "reply",
+                isReplyToMe: false,
+                courseTitle,
+                lecturerName: "Balasan Ditarik",
+                content: `Balasan oleh ${author}${role && author !== role ? ` (${role})` : ""} pada topik "${entry.judul || prevTopic.judul || "Forum Diskusi"}" sudah tidak ada di forum.${snippet}`,
+                url,
+                urlLabel: "Buka Forum",
+                date: new Date(now - order).toISOString(),
+                topicTitle: entry.judul || prevTopic.judul || "",
+                authorName: author,
+                authorRole: role,
+                snippet: old.snippet || "",
+              });
+              order += 1;
+            });
+          }
+          nextTopics[topicId] = {
+            judul: entry.judul || prevTopic?.judul || "Forum Diskusi",
+            author: entry.author || prevTopic?.author || "Tidak diketahui",
+            authorRole: entry.authorRole || prevTopic?.authorRole || "",
+            date: entry.date || prevTopic?.date || null,
+            snippet: entry.snippet || prevTopic?.snippet || "",
+            replies,
+          };
+        });
+
+        snapshots.forums[forum.key] = {
+          courseCode: forum.courseCode,
+          courseTitle,
+          forumSubId: forum.forumSubId,
+          updatedAt: now,
+          topics: nextTopics,
+        };
+
+        if (hasBaseline) {
+          Object.keys(previous.topics || {}).forEach((topicId) => {
+            if (Object.prototype.hasOwnProperty.call(nextTopics, topicId)) return;
+            const old = previous.topics[topicId] || {};
+            const author = old.author || "Tidak diketahui";
+            const role = old.authorRole || "";
+            const judul = old.judul || "Forum Diskusi";
+            const snippet = old.snippet ? ` Isi terakhir: "${old.snippet}"` : "";
+            const seenAt = ForumTime.format(old.date);
+            retractions.push({
+              id: `retracted-topic-${forum.key}-${topicId}`,
+              type: "retracted",
+              retractedKind: "topic",
+              isReplyToMe: false,
+              courseTitle,
+              lecturerName: "Topik Ditarik",
+              content: `Topik "${judul}" oleh ${author}${role && author !== role ? ` (${role})` : ""} sudah tidak ada di forum.${seenAt ? ` Terakhir terlihat: ${seenAt}.` : ""}${snippet}`,
+              url,
+              urlLabel: "Buka Forum",
+              date: new Date(now - order).toISOString(),
+              topicTitle: judul,
+              authorName: author,
+              authorRole: role,
+              snippet: old.snippet || "",
+            });
+            order += 1;
+          });
+        }
+      });
+
+      const keys = Object.keys(snapshots.forums);
+      if (keys.length > 400) {
+        keys
+          .sort(
+            (a, b) =>
+              (snapshots.forums[a].updatedAt || 0) -
+              (snapshots.forums[b].updatedAt || 0),
+          )
+          .slice(0, keys.length - 400)
+          .forEach((k) => delete snapshots.forums[k]);
+      }
+      snapshots.version = 1;
+      snapshots.updatedAt = now;
+      Utils.save(Config.STORAGE_KEYS.FORUM_SNAPSHOTS, snapshots);
+      return { snapshots, retractions };
+    },
+  };
+
   const App = {
     async init() {
       if (localStorage.getItem(Config.STORAGE_KEYS.GEMINI_ENABLED) === null) {
         Utils.save(Config.STORAGE_KEYS.GEMINI_ENABLED, true);
       }
       UIRenderer.createPopup();
+      ProfilePhoto.load();
+      window.addEventListener("mentari-profile-photo", () =>
+        ProfilePhoto.refresh(),
+      );
+      window.addEventListener("storage", (e) => {
+        if (e.key === ProfilePhoto.KEY) ProfilePhoto.refresh();
+      });
       window.MentariModern?.init?.({
         State,
         ApiService,
         Utils,
         Config,
         ForumRenderer,
+        ForumTime,
         cleanCourseTitle,
         escapeHtml: Utils.escapeHtml,
         getCourses: () => State.courseDataList || [],
@@ -2698,6 +3816,11 @@
         Utils.remove(Config.STORAGE_KEYS.USER_INFO);
         Utils.remove(Config.STORAGE_KEYS.COURSE_DATA);
         Utils.remove(Config.STORAGE_KEYS.LECTURER_NOTIFS);
+        Utils.remove(Config.STORAGE_KEYS.TASK_NOTIFS);
+        Utils.remove(Config.STORAGE_KEYS.OPENED_TASKS_SEEN);
+        Utils.remove(Config.STORAGE_KEYS.DEADLINE_NOTIFS_SEEN);
+        Utils.remove(Config.STORAGE_KEYS.RETRACTED_NOTIFS);
+        Utils.remove(Config.STORAGE_KEYS.FORUM_SNAPSHOTS);
       }
 
       const cachedUser = Utils.get(Config.STORAGE_KEYS.USER_INFO);
@@ -2708,6 +3831,14 @@
       const cachedNotifs = Utils.get(Config.STORAGE_KEYS.LECTURER_NOTIFS);
       if (Array.isArray(cachedNotifs)) {
         State.lecturerNotifications = cachedNotifs;
+      }
+      const cachedTaskNotifs = Utils.get(Config.STORAGE_KEYS.TASK_NOTIFS);
+      if (Array.isArray(cachedTaskNotifs)) {
+        State.taskNotifications = cachedTaskNotifs;
+      }
+      const cachedRetracted = Utils.get(Config.STORAGE_KEYS.RETRACTED_NOTIFS);
+      if (Array.isArray(cachedRetracted)) {
+        State.retractedNotifications = cachedRetracted;
       }
 
       const t = liveToken || savedToken;
@@ -2745,6 +3876,7 @@
           attributeFilter: ["class"],
         });
       }
+      this.startRealtimeSync();
     },
     intercept() {
       const self = this;
@@ -2795,22 +3927,34 @@
         State.userInfo.userId !== info.userId;
       State.authToken = token;
       State.userInfo = info;
+      if (info.prodi) {
+        try {
+          if (!localStorage.getItem("mentari_student_prodi")) {
+            localStorage.setItem("mentari_student_prodi", info.prodi);
+          }
+        } catch (_) {}
+      }
       Utils.save(Config.STORAGE_KEYS.AUTH_TOKEN, token);
       Utils.save(Config.STORAGE_KEYS.USER_INFO, info);
       if (isNewUser) {
         Utils.remove(Config.STORAGE_KEYS.COURSE_DATA);
         Utils.remove(Config.STORAGE_KEYS.LECTURER_NOTIFS);
+        Utils.remove(Config.STORAGE_KEYS.TASK_NOTIFS);
+        Utils.remove(Config.STORAGE_KEYS.OPENED_TASKS_SEEN);
+        Utils.remove(Config.STORAGE_KEYS.DEADLINE_NOTIFS_SEEN);
         Utils.remove(Config.STORAGE_KEYS.DISMISSED_NOTIFS);
         State.courseDataList = [];
         State.lecturerNotifications = [];
+        State.taskNotifications = [];
       }
       Renderers.settings(info);
       this.refreshData(isNewUser);
     },
-    async refreshData(force = false) {
+    async refreshData(force = false, realtime = false) {
       if (State.isFetching || !State.authToken) return;
-      const forumUiState = force ? this.captureForumUiState() : null;
-      if (!force) {
+      const forumUiState =
+        force || realtime ? this.captureForumUiState() : null;
+      if (!force && !realtime) {
         const cached = Utils.get(Config.STORAGE_KEYS.COURSE_DATA);
         const cachedNotifs = Utils.get(Config.STORAGE_KEYS.LECTURER_NOTIFS);
         if (Array.isArray(cachedNotifs)) {
@@ -2822,12 +3966,12 @@
           if (!Array.isArray(cachedNotifs)) {
             this.syncLecturerNotifications(State.courseDataList);
           }
-          return;
         }
       }
       try {
         State.isFetching = true;
         UIRenderer.setLoading(true);
+        const previousJson = JSON.stringify(State.courseDataList);
         const list = await ApiService.fetchCourses();
         State.courseDataList = [];
 
@@ -2846,21 +3990,299 @@
           State.courseDataList.push(item.det);
         }
 
+        const dataChanged =
+          previousJson !== JSON.stringify(State.courseDataList);
         Utils.save(Config.STORAGE_KEYS.COURSE_DATA, State.courseDataList);
-        this.render();
-        this.restoreForumUiState(forumUiState);
+        if (dataChanged || force) {
+          this.render();
+          this.restoreForumUiState(forumUiState);
+        } else {
+          this.syncOpenedTaskNotifications();
+        }
 
         State.notifsSynced = false;
-        if (
-          UIRenderer.byId("notif-tab-tab")?.classList.contains("active")
-        ) {
-          this.syncLecturerNotifications(State.courseDataList, true);
-        }
+        this.syncLecturerNotifications(State.courseDataList, true);
       } catch (e) {
       } finally {
         State.isFetching = false;
         UIRenderer.setLoading(false);
       }
+    },
+    collectOpenedTasks(courseDataList = State.courseDataList) {
+      const tasks = [];
+      for (const course of Array.isArray(courseDataList) ? courseDataList : []) {
+        const courseCode = course.kode_course || "";
+        const courseTitle = cleanCourseTitle(
+          course.coursename || course.nama_mata_kuliah || courseCode,
+        );
+        for (const section of course.data || []) {
+          const sectionName =
+            section.nama_section ||
+            section.nama_pertemuan ||
+            section.kode_section ||
+            "Pertemuan";
+          const sectionCode = section.kode_section || "";
+          for (const item of section.sub_section || []) {
+            if (!item) continue;
+            const category = classifySubItem(item);
+            if (category === "other") continue;
+            if (!TaskDetect.isEnabled(courseCode, category)) continue;
+            const kt = String(item.kode_template || "").toUpperCase();
+            const tipe = String(item.tipe || "").toUpperCase();
+            const hasContent = Boolean(item.id || item.link || item.file);
+            const warning = Boolean(String(item.warningAlert || "").trim());
+            const deadlineInfo = ForumTime.deadline(item, section);
+            if (deadlineInfo.closed) continue;
+            let kind = "";
+            if (category === "forum" || category === "forumBaru") {
+              if (!item.id || warning) continue;
+              kind = "forum";
+            } else if (category === "posttest" || category === "pretest") {
+              if (!item.id || warning) continue;
+              kind = "quiz";
+            } else if (category === "tugas") {
+              if (!hasContent || warning) continue;
+              kind = "tugas";
+            } else if (category === "kuesioner") {
+              if (!sectionCode || warning) continue;
+              kind = "kuesioner";
+            } else if (isMaterialCategory(category)) {
+              if (!(item.link || item.file) || warning) continue;
+              kind = "material";
+            } else {
+              continue;
+            }
+            const labelMap = {
+              forum: "Forum",
+              forumBaru: "Forum Baru",
+              tugas: "Tugas",
+              posttest:
+                kt === "POST_TEST" || tipe === "POST_TEST" ? "Post-Test" : "Kuis",
+              pretest: "Pre-Test",
+              kuesioner: "Kuesioner",
+              buku: "Buku ISBN",
+              video: "Video Ajar",
+              ppt: "Power Point",
+              artikel: "Artikel",
+              vcon: "Link V-Con",
+            };
+            const label = labelMap[category] || "Tugas";
+            const judul = String(
+              item.judul || item.nama_sub_section || label,
+            ).trim();
+            const unique =
+              item.id || item.link || item.file || `${kt}|${tipe}|${judul}`;
+            const key = [courseCode, sectionCode, kind, unique].join("|");
+            let url = "";
+            if (kind === "quiz" && item.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${courseCode}/exam/${item.id}`;
+            } else if (kind === "forum" && item.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${courseCode}/forum/${item.id}`;
+            } else if (kind === "tugas" && item.id) {
+              url = `https://mentari.unpam.ac.id/u-courses/${courseCode}/assignment/${item.id}`;
+            } else if (kind === "kuesioner" && sectionCode) {
+              url = `https://mentari.unpam.ac.id/u-courses/${courseCode}/kuesioner/${sectionCode}`;
+            } else if (item.link) {
+              url = Utils.safeUrl(item.link);
+            } else if (item.file) {
+              url = `https://mentari.unpam.ac.id/api/file/${encodeURIComponent(item.file)}`;
+            }
+            if (!url && sectionCode) {
+              url = `https://mentari.unpam.ac.id/u-courses/${courseCode}?accord_pertemuan=${sectionCode}`;
+            }
+            tasks.push({
+              key,
+              courseCode,
+              courseTitle,
+              sectionName,
+              sectionCode,
+              kind,
+              label,
+              judul,
+              url,
+              id: item.id || null,
+              deadlineText: deadlineInfo.text || "",
+              deadlineAt: deadlineInfo.at ? deadlineInfo.at.getTime() : null,
+              completion:
+                item.completion === true || String(item.completion) === "true",
+            });
+          }
+        }
+      }
+      return tasks;
+    },
+    getAllNotifications(extra = State.lecturerNotifications) {
+      const list = [
+        ...(Array.isArray(State.taskNotifications) ? State.taskNotifications : []),
+        ...(Array.isArray(State.retractedNotifications) ? State.retractedNotifications : []),
+        ...(Array.isArray(extra) ? extra : []),
+      ];
+      const map = new Map();
+      list.forEach((item) => {
+        if (!item) return;
+        const id = Utils.getNotifId(item);
+        if (!map.has(id)) map.set(id, item);
+      });
+      return Array.from(map.values()).sort(
+        (a, b) => new Date(b.date || 0) - new Date(a.date || 0),
+      );
+    },
+    _deadlineRemainingText(ms) {
+      const totalMin = Math.max(1, Math.round(ms / 60000));
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+      const parts = [];
+      if (days) parts.push(`${days} hari`);
+      if (hours) parts.push(`${hours} jam`);
+      if (!days && mins) parts.push(`${mins} menit`);
+      return parts.join(" ") || "kurang dari 1 menit";
+    },
+    _deadlineBucket(ms) {
+      const hours = ms / 3600000;
+      if (hours <= 0) return null;
+      if (hours <= 3) return "3j";
+      if (hours <= 24) return "24j";
+      if (hours <= 72) return "72j";
+      return null;
+    },
+    syncOpenedTaskNotifications() {
+      try {
+        const tasks = this.collectOpenedTasks();
+        const existing = Array.isArray(State.taskNotifications)
+          ? State.taskNotifications
+          : [];
+        const existingIds = new Set(existing.map((n) => String(n.id)));
+        const now = Date.now();
+        const created = [];
+
+        if (tasks.length) {
+          const keys = tasks.map((task) => task.key);
+          const stored = Utils.get(Config.STORAGE_KEYS.OPENED_TASKS_SEEN);
+          const hadSnapshot = Array.isArray(stored);
+          const seen = new Set(hadSnapshot ? stored : []);
+          let fresh = hadSnapshot
+            ? tasks.filter((task) => !seen.has(task.key) && !task.completion)
+            : [];
+          if (hadSnapshot && !stored.some((k) => String(k).includes("|kuesioner|"))) {
+            fresh = fresh.filter((task) => task.kind !== "kuesioner");
+          }
+          Utils.save(Config.STORAGE_KEYS.OPENED_TASKS_SEEN, keys);
+
+          fresh
+            .map((task, index) => ({
+              id: `task-${task.key}`,
+              type: "task",
+              taskKey: task.key,
+              isReplyToMe: false,
+              courseTitle: task.courseTitle,
+              lecturerName: `${task.label} Baru`,
+              content: `${task.sectionName} • ${task.judul}${task.completion ? " (Selesai)" : ""}${task.deadlineText ? ` • Tenggat: ${task.deadlineText}` : ""}`,
+              url: task.url,
+              urlLabel:
+                task.kind === "kuesioner"
+                  ? "Buka Kuesioner"
+                  : task.kind === "forum"
+                    ? "Buka Forum"
+                    : task.kind === "quiz"
+                      ? "Buka Kuis"
+                      : task.kind === "material"
+                        ? "Buka Materi"
+                        : "Buka Tugas",
+              date: new Date(now - index).toISOString(),
+            }))
+            .filter((notif) => !existingIds.has(String(notif.id)))
+            .forEach((notif) => created.push(notif));
+
+          // Pengingat tenggat: H-3 hari, H-24 jam, dan H-3 jam (sekali per tahap).
+          const seenReminders = Utils.get(Config.STORAGE_KEYS.DEADLINE_NOTIFS_SEEN);
+          const reminded = new Set(
+            Array.isArray(seenReminders) ? seenReminders.map(String) : [],
+          );
+          const reminders = [];
+          tasks.forEach((task, index) => {
+            if (task.completion || !task.deadlineAt) return;
+            const ms = Number(task.deadlineAt) - now;
+            const bucket = this._deadlineBucket(ms);
+            if (!bucket) return;
+            const rid = `deadline-${task.key}-${task.deadlineAt}-${bucket}`;
+            if (reminded.has(rid) || existingIds.has(rid)) return;
+            reminded.add(rid);
+            reminders.push({
+              id: rid,
+              type: "deadline",
+              taskKey: task.key,
+              isReplyToMe: false,
+              courseTitle: task.courseTitle,
+              lecturerName: `Tenggat ${task.label}`,
+              content: `${task.sectionName} • ${task.judul} — tenggat ${task.deadlineText}, sisa ${this._deadlineRemainingText(ms)}.`,
+              url: task.url,
+              urlLabel:
+                task.kind === "kuesioner"
+                  ? "Buka Kuesioner"
+                  : task.kind === "forum"
+                    ? "Buka Forum"
+                    : task.kind === "quiz"
+                      ? "Buka Kuis"
+                      : task.kind === "material"
+                        ? "Buka Materi"
+                        : "Buka Tugas",
+              date: new Date(now - index).toISOString(),
+            });
+          });
+          if (reminders.length) {
+            Utils.save(
+              Config.STORAGE_KEYS.DEADLINE_NOTIFS_SEEN,
+              Array.from(reminded).slice(-500),
+            );
+            reminders.forEach((notif) => created.push(notif));
+          }
+        }
+
+        if (!created.length) return [];
+
+        State.taskNotifications = [...created, ...existing]
+          .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+          .slice(0, 80);
+        Utils.save(Config.STORAGE_KEYS.TASK_NOTIFS, State.taskNotifications);
+        created.slice(0, 3).forEach((notif) => {
+          showBrowserNotification(
+            notif.lecturerName,
+            `${notif.courseTitle}: ${notif.content}`,
+            notif.id,
+            notif.url,
+          );
+        });
+        Renderers.notif(State.lecturerNotifications);
+        return created;
+      } catch (_) {
+        return [];
+      }
+    },
+    startRealtimeSync() {
+      if (State.realtimeTimer) return;
+      const run = () => {
+        if (!State.authToken) return;
+        const host = UIRenderer.getHost();
+        const activeInShadow =
+          host?.classList.contains("active") && host?.shadowRoot?.activeElement;
+        const tag = String(activeInShadow?.tagName || "").toUpperCase();
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          activeInShadow?.isContentEditable
+        ) {
+          return;
+        }
+        if (State.isFetching || State.isSyncingNotifs) return;
+        this.refreshData(false, true);
+      };
+      State.realtimeTimer = setInterval(run, 60000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) run();
+      });
+      window.addEventListener("online", run);
     },
     async syncLecturerNotifications(courseDataList, force = false) {
       if (!Array.isArray(courseDataList) || !courseDataList.length) return;
@@ -2877,7 +4299,9 @@
           );
           for (const section of course.data || []) {
             const forumSub = section.sub_section?.find(
-              (sub) => sub.kode_template === "FORUM_DISKUSI" && sub.id,
+              (sub) =>
+                (sub.kode_template === "FORUM_DISKUSI" || sub.tipe === "FORUM") &&
+                sub.id,
             );
             if (forumSub) {
               forumTargets.push({
@@ -2893,6 +4317,9 @@
           forumTargets.map(async ({ courseCode, courseTitle, forumSubId }) => {
             try {
               const topicRes = await ApiService.fetchForumTopics(forumSubId);
+              if (!Array.isArray(topicRes?.topics)) {
+                return { notifList: [], watch: null };
+              }
               const topics = (topicRes?.topics || []).filter(
                 (t) => t.id_trx_course_sub_section === forumSubId,
               );
@@ -2902,11 +4329,27 @@
                     const replyRes = await ApiService.fetchForumReplies(
                       topic.id,
                     );
-                    const replies = Array.isArray(replyRes?.data)
+                    const root = replyRes?.id === topic.id ? replyRes : null;
+                    const allReplies = Array.isArray(replyRes?.data)
                       ? replyRes.data
                       : Array.isArray(replyRes?.replies)
                         ? replyRes.replies
-                        : [];
+                        : null;
+                    if (!allReplies) {
+                      throw new Error("Balasan forum tidak terbaca");
+                    }
+                    const replies = ForumRenderer.filterTopicReplies(
+                      allReplies,
+                      topic,
+                      root,
+                    );
+                    const repliesSnap = {};
+                    replies.forEach((reply) => {
+                      if (!reply || reply.id == null) return;
+                      if (String(reply.id) === String(topic.id)) return;
+                      repliesSnap[String(reply.id)] =
+                        ForumWatch.replySnapshot(reply);
+                    });
                     const ownReplyIds = new Set(
                       replies
                         .filter(
@@ -2918,7 +4361,7 @@
                         )
                         .map((r) => String(r.id)),
                     );
-                    return replies
+                    const lecturerNotifs = replies
                       .filter(
                         (r) =>
                           r.role === "Lecturer" ||
@@ -2941,7 +4384,8 @@
                         const notifId =
                           r.id != null
                             ? String(r.id)
-                            : `${topic.id}:${r.created_at || ""}:${trimmed.slice(0, 40)}`;
+                            : `${topic.id}:${r.createdAt || r.created_at || ""}:${trimmed.slice(0, 40)}`;
+                        const editInfo = ForumTime.editInfo(r, topic);
                         return {
                           id: notifId,
                           isReplyToMe,
@@ -2953,24 +4397,96 @@
                             "Dosen",
                           content: trimmed,
                           url: `https://mentari.unpam.ac.id/u-courses/${courseCode}/forum/${forumSubId}/topics/${topic.id}`,
-                          date: r.created_at,
+                          date: r.createdAt || r.created_at || null,
+                          edited: editInfo.edited,
+                          editKnown: editInfo.known,
+                          editedAt: editInfo.editedAt
+                            ? editInfo.editedAt.toISOString()
+                            : null,
                         };
                       });
+                    return {
+                      notifs: lecturerNotifs,
+                      entry: {
+                        ...ForumWatch.topicSnapshot(topic),
+                        replies: repliesSnap,
+                      },
+                    };
                   } catch (_) {
-                    return [];
+                    return {
+                      notifs: [],
+                      entry: {
+                        ...ForumWatch.topicSnapshot(topic),
+                        replies: null,
+                      },
+                    };
                   }
                 }),
               );
-              return perTopic.flat();
+              const topicsSnap = {};
+              topics.forEach((topic, index) => {
+                if (!topic || topic.id == null) return;
+                const result = perTopic[index];
+                topicsSnap[String(topic.id)] = result?.entry || {
+                  ...ForumWatch.topicSnapshot(topic),
+                  replies: null,
+                };
+              });
+              return {
+                notifList: perTopic.flatMap((r) => r?.notifs || []),
+                watch: {
+                  key: `${courseCode}|${forumSubId}`,
+                  courseCode,
+                  courseTitle,
+                  forumSubId,
+                  topics: topicsSnap,
+                },
+              };
             } catch (_) {
-              return [];
+              return { notifList: [], watch: null };
             }
           }),
         );
 
         const notifs = nested
-          .flat()
+          .flatMap((r) => r?.notifList || [])
           .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        const detectedRetractions = ForumWatch.apply(
+          nested.map((r) => r?.watch).filter(Boolean),
+          Date.now(),
+        ).retractions;
+        if (detectedRetractions.length) {
+          const existingRetracted = Array.isArray(State.retractedNotifications)
+            ? State.retractedNotifications
+            : [];
+          const existingRetractedIds = new Set(
+            existingRetracted.map((n) => String(n.id)),
+          );
+          const freshRetracted = detectedRetractions.filter(
+            (n) => !existingRetractedIds.has(String(n.id)),
+          );
+          if (freshRetracted.length) {
+            State.retractedNotifications = [
+              ...freshRetracted,
+              ...existingRetracted,
+            ]
+              .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+              .slice(0, 80);
+            Utils.save(
+              Config.STORAGE_KEYS.RETRACTED_NOTIFS,
+              State.retractedNotifications,
+            );
+            freshRetracted.slice(0, 3).forEach((n) => {
+              showBrowserNotification(
+                n.lecturerName,
+                `${n.courseTitle}: ${n.content}`,
+                n.id,
+                n.url,
+              );
+            });
+          }
+        }
         const prevSeen = new Set(
           Utils.get(Config.STORAGE_KEYS.BROWSER_NOTIF_SEEN) || [],
         );

@@ -739,7 +739,11 @@
       if (/\/u-courses\/.*\/quiz\//.test(window.location.href)) return true;
       if (this.hasActiveQuizQuestions()) return false;
       const bodyText = document.body?.innerText || "";
-      return bodyText.includes("Detail Pengerjaan Quiz") || bodyText.includes("List Data Peserta");
+      return (
+        bodyText.includes("Detail Pengerjaan Quiz") ||
+        bodyText.includes("List Data Peserta") ||
+        bodyText.includes("Quiz Sudah Selesai")
+      );
     },
 
     hasActiveQuizQuestions() {

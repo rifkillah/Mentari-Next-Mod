@@ -48,6 +48,30 @@
         "",
     ).trim();
 
+  const filterTopicReplies = (replies, topic, root) => {
+    if (!Array.isArray(replies) || !topic) return [];
+    const allowed = new Set([topic.id, root?.id].filter(Boolean));
+    let changed = true;
+    let guard = 0;
+    while (changed && guard < 50) {
+      changed = false;
+      guard += 1;
+      replies.forEach((reply) => {
+        if (
+          reply &&
+          reply.id != null &&
+          !allowed.has(reply.id) &&
+          reply.id_parent != null &&
+          allowed.has(reply.id_parent)
+        ) {
+          allowed.add(reply.id);
+          changed = true;
+        }
+      });
+    }
+    return replies.filter((reply) => reply && allowed.has(reply.id));
+  };
+
   const listCoursesWithSubs = () => {
     const rows = [];
     getCourses().forEach((c) => {
@@ -68,7 +92,8 @@
             sub,
             kt,
             title: sub.judul || sub.nama_sub_section || kt || "Item",
-            done: sub.completion === true,
+            done:
+              sub.completion === true || String(sub.completion) === "true",
           });
         });
       });
@@ -76,9 +101,23 @@
     return rows;
   };
 
-  const isQuizType = (kt) => kt === "PRE_TEST" || kt === "POST_TEST";
+  const getDeadline = (sub, section) =>
+    ctx?.ForumTime?.deadline?.(sub, section) || {
+      at: null,
+      text: "",
+      closed: false,
+    };
+  const deadlineChip = (dl) =>
+    dl && dl.at
+      ? `<span class="mn-chip${dl.closed ? " closed" : ""}">${ico("clock", 10)} Tenggat: ${esc(dl.text)}${dl.closed ? " • Ditutup" : ""}</span>`
+      : "";
+
+  const isQuizType = (kt) =>
+    kt === "PRE_TEST" || kt === "POST_TEST" || kt === "QUIZ";
   const isKuesionerType = (kt) => kt === "KUESIONER" || kt === "QUESIONER";
-  const isForumType = (kt) => kt === "FORUM_DISKUSI";
+  const isForumType = (kt) => kt === "FORUM_DISKUSI" || kt === "FORUM";
+  const isAssignmentType = (kt) =>
+    kt === "PENUGASAN_TERSTRUKTUR" || kt === "ASSIGNMENT";
 
   const itemUrl = (row) => {
     const { course, section, sub, kt } = row;
@@ -89,6 +128,8 @@
       return `https://mentari.unpam.ac.id/u-courses/${encodeURIComponent(code)}/kuesioner/${encodeURIComponent(section.kode_section)}`;
     if (isForumType(kt) && sub.id)
       return `https://mentari.unpam.ac.id/u-courses/${encodeURIComponent(code)}/forum/${encodeURIComponent(sub.id)}`;
+    if (isAssignmentType(kt) && sub.id)
+      return `https://mentari.unpam.ac.id/u-courses/${encodeURIComponent(code)}/assignment/${encodeURIComponent(sub.id)}`;
     if (sub.link && ctx?.Utils?.safeUrl) {
       const safe = ctx.Utils.safeUrl(sub.link);
       if (safe && safe !== "#") return safe;
@@ -125,10 +166,15 @@
       .mn-chip { display:inline-flex; align-items:center; gap:3px; padding:1px 6px; border-radius:999px; font-size:9.5px; font-weight:700; background:var(--accent-soft); color:var(--accent); }
       .mn-chip.done { background:var(--success-soft); color:var(--success-text); }
       .mn-chip.todo { background:var(--danger-soft); color:var(--danger-text); }
+      .mn-chip.closed { background:var(--danger-soft); color:var(--danger-text); }
       .mn-pills { display:flex; flex-wrap:wrap; gap:6px; }
       .mn-pill { border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-secondary); border-radius:999px; padding:5px 10px; font-size:10.5px; font-weight:600; cursor:pointer; }
       .mn-pill.active { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
       .mn-reply { margin-top:6px; padding:7px 9px; border-radius:6px; background:var(--accent-soft); border-left:3px solid var(--accent); font-size:10.5px; color:var(--text-primary); word-break:break-word; }
+      .mn-time-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px; font-size:9.5px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+      .mn-time-tag { display:inline-flex; align-items:center; gap:3px; }
+      .mn-edit-tag { padding:1px 5px; border-radius:999px; background:var(--bg-hover); font-weight:600; }
+      .mn-edit-tag.edited { background:var(--accent-soft); color:var(--accent); font-weight:700; }
       .mn-topic-content { margin-top:4px; padding:6px 8px; border-radius:6px; background:var(--bg-surface); font-size:10.5px; color:var(--text-secondary); word-break:break-word; white-space:pre-wrap; max-height:120px; overflow:auto; }
       .mn-empty { padding:18px 8px; text-align:center; font-size:11px; color:var(--text-secondary); }
       .mn-error { padding:8px 10px; border-radius:8px; background:var(--danger-soft); color:var(--danger-text); font-size:10.5px; }
@@ -188,7 +234,7 @@
         const code = c.kode_course || "";
         (c.data || []).forEach((s) => {
           (s.sub_section || []).forEach((sub) => {
-            if (sub.kode_template === "FORUM_DISKUSI" && sub.id) {
+            if ((sub.kode_template === "FORUM_DISKUSI" || sub.tipe === "FORUM") && sub.id) {
               targets.push({
                 course: c,
                 courseTitle: title,
@@ -196,6 +242,7 @@
                 sectionName: s.nama_section || "Pertemuan",
                 forumId: sub.id,
                 forumTitle: sub.judul || "Forum Diskusi",
+                deadline: getDeadline(sub, s),
               });
             }
           });
@@ -213,13 +260,14 @@
             try {
               const replyRes = await ctx.ApiService.fetchForumReplies(topic.id);
               const root = replyRes?.id === topic.id ? replyRes : null;
-              const replies = Array.isArray(replyRes?.data)
+              const allReplies = Array.isArray(replyRes?.data)
                 ? replyRes.data
                 : Array.isArray(replyRes?.replies)
                   ? replyRes.replies
                   : Array.isArray(root?.data)
                     ? root.data
                     : [];
+              const replies = filterTopicReplies(allReplies, topic, root);
               const ownReplies = replies.filter((r) => {
                 const rNim = String(r.nim || r.mahasiswa?.nim || r.username || "").trim();
                 return rNim && rNim === nim;
@@ -243,6 +291,7 @@
                   courseCode: t.courseCode,
                   sectionName: t.sectionName,
                   forumTitle: t.forumTitle,
+                  deadline: t.deadline,
                 });
               }
             } catch (_) {}
@@ -287,6 +336,19 @@
     }
   }
 
+  const forumTimeRow = (item, fallback) => {
+    const ft = ctx?.ForumTime;
+    if (!ft?.editInfo) return "";
+    const info = ft.editInfo(item, fallback);
+    if (!info.createdText) return "";
+    const editTag = info.known
+      ? info.edited
+        ? `<span class="mn-edit-tag edited" title="${esc(info.editedText ? `Diedit: ${info.editedText}` : "Sudah diedit")}">Diedit${info.editedText ? ` • ${esc(info.editedText)}` : ""}</span>`
+        : `<span class="mn-edit-tag">Tidak diedit</span>`
+      : "";
+    return `<div class="mn-time-row"><span class="mn-time-tag">${ico("clock", 10)} ${esc(info.createdText)}</span>${editTag}</div>`;
+  };
+
   function renderRiwayat() {
     const sr = document.getElementById("token-runner-popup")?.shadowRoot;
     const el = sr?.getElementById("riwayat-tab-tab");
@@ -318,20 +380,26 @@
       riwayatGroups.forEach((g) => {
         html += `<div class="mn-card"><div class="mn-card-title">${ico("book", 13)} ${esc(g.courseTitle)} <span class="mn-chip">${g.items.length} topik</span></div>`;
         g.items.forEach((item) => {
-          const plainReply = (item.ownReplies || [])
-            .map((r) => ctx?.ForumRenderer?.cleanForumText?.(r.konten || "") || String(r.konten || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim())
-            .filter(Boolean);
+          const cleanReply = (r) =>
+            ctx?.ForumRenderer?.cleanForumText?.(r?.konten || "") ||
+            String(r?.konten || "")
+              .replace(/<[^>]*>/g, " ")
+              .replace(/\s+/g, " ")
+              .trim();
+          const replyItems = (item.ownReplies || []).filter((r) => cleanReply(r));
           const rootText = ctx?.ForumRenderer?.cleanForumText?.(item.root?.konten || item.topic?.konten || "") || "";
+          const topicTime = forumTimeRow(item.topic || item.root, item.root || item.topic);
           html += `
             <div class="mn-row">
               <div class="mn-row-main">
                 <div class="mn-row-title">${esc(item.topic?.judul || item.root?.judul || "Forum Diskusi")}</div>
-                <div class="mn-row-meta">${esc(item.sectionName)} • ${esc(item.forumTitle)}</div>
+                <div class="mn-row-meta">${esc(item.sectionName)} • ${esc(item.forumTitle)} ${deadlineChip(item.deadline)}</div>
+                ${topicTime}
                 ${rootText ? `<div class="mn-topic-content">${esc(rootText)}</div>` : ""}
-                ${plainReply
+                ${replyItems
                   .map(
-                    (t) =>
-                      `<div class="mn-reply">↳ Reply kamu: ${esc(t)}</div>`,
+                    (r) =>
+                      `<div class="mn-reply"><div>↳ Reply kamu: ${esc(cleanReply(r))}</div>${forumTimeRow(r, item.topic || item.root)}</div>`,
                   )
                   .join("")}
               </div>
@@ -355,9 +423,29 @@
       (c.data || []).forEach((s) => {
         const sname = String(s.nama_section || "");
         const isExamSec = /\b(UTS|UAS|UJIAN|EXAM)\b/i.test(sname);
-        if (!isExamSec) return;
-        const period = /\bUAS\b/i.test(sname) ? "UAS" : /\bUTS\b/i.test(sname) ? "UTS" : "Ujian";
-        const items = (s.sub_section || []).map((sub) => {
+        const quizSubs = (s.sub_section || []).filter((sub) => {
+          const kt = String(sub.kode_template || sub.tipe || "").trim().toUpperCase();
+          return Boolean(sub.id) && (isQuizType(kt) || /\b(UTS|UAS|UJIAN|EXAM)\b/i.test(sname));
+        });
+        if (!quizSubs.length && !isExamSec) return;
+        const hasPre = quizSubs.some(
+          (sub) => String(sub.kode_template || "").toUpperCase() === "PRE_TEST",
+        );
+        const hasPost = quizSubs.some(
+          (sub) => String(sub.kode_template || "").toUpperCase() === "POST_TEST",
+        );
+        const period = /\bUAS\b/i.test(sname)
+          ? "UAS"
+          : /\bUTS\b/i.test(sname)
+            ? "UTS"
+            : hasPre && hasPost
+              ? "Pre-Test & Post-Test"
+              : hasPost
+                ? "Post-Test"
+                : hasPre
+                  ? "Pre-Test"
+                  : "Kuis";
+        const items = quizSubs.map((sub) => {
           const kt = String(sub.kode_template || sub.tipe || "").trim().toUpperCase();
           const row = {
             course: c,
@@ -368,15 +456,18 @@
             sectionCode: s.kode_section || "",
             sub,
             kt,
+            kind: kt === "PRE_TEST" ? "Pre-Test" : kt === "POST_TEST" ? "Post-Test" : "Kuis",
             title: sub.judul || sub.nama_sub_section || kt || "Ujian",
-            done: sub.completion === true,
+            done:
+              sub.completion === true || String(sub.completion) === "true",
+            deadline: getDeadline(sub, s),
           };
           return { ...row, url: itemUrl(row) };
         });
         rows.push({
           courseTitle: title,
           courseCode: code,
-          sectionName: sname,
+          sectionName: sname || "Ujian",
           period,
           items,
           url: code
@@ -435,6 +526,7 @@
       coursesMap.get(row.courseCode).forums.push({
         ...row,
         url: itemUrl(row),
+        deadline: getDeadline(row.sub, row.section),
         topics,
       });
     }
@@ -446,7 +538,7 @@
     coursesMap.forEach((c) => {
       body += `<h2>${esc(c.title)} <span class="muted">(${esc(c.code)})</span></h2>`;
       c.forums.forEach((f) => {
-        body += `<div class="box"><b>${esc(f.sectionName)} — ${esc(f.title)}</b> <span class="muted">(${f.done ? "Selesai" : "Belum"})</span><br><span class="muted">${esc(f.url)}</span>`;
+        body += `<div class="box"><b>${esc(f.sectionName)} — ${esc(f.title)}</b> <span class="muted">(${f.done ? "Selesai" : f.deadline?.closed ? "Ditutup" : "Belum"}${f.deadline?.at ? ` • Tenggat: ${esc(f.deadline.text)}` : ""})</span><br><span class="muted">${esc(f.url)}</span>`;
         if (f.topics.length) {
           f.topics.forEach((t) => {
             const plain = ctx?.ForumRenderer?.cleanForumText?.(t.konten || "") || String(t.konten || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -477,7 +569,9 @@
       const kind = isQuizType(r.kt)
         ? r.kt === "PRE_TEST"
           ? "Pre-Test"
-          : "Post-Test"
+          : r.kt === "POST_TEST"
+            ? "Post-Test"
+            : "Kuis"
         : "Kuesioner";
       groups.get(r.courseCode).items.push({ ...r, kind });
     });
@@ -522,7 +616,7 @@
       <table>
         <tr><td class="lbl">Nama Mahasiswa</td><td class="sep">:</td><td class="val">${esc(currentName() || "")}</td></tr>
         <tr><td class="lbl">Nomor Induk Mahasiswa</td><td class="sep">:</td><td class="val">${esc(currentNim() || "")}</td></tr>
-        <tr><td class="lbl">Program Studi</td><td class="sep">:</td><td class="val">${esc(localStorage.getItem("mentari_student_prodi") || "")}</td></tr>
+        <tr><td class="lbl">Program Studi</td><td class="sep">:</td><td class="val">${esc(localStorage.getItem("mentari_student_prodi") || ctx?.State?.userInfo?.prodi || "")}</td></tr>
         <tr><td class="lbl">Mata Kuliah</td><td class="sep">:</td><td class="val">&nbsp;</td></tr>
       </table>
       <div class="muted">Daftar mata kuliah: ${esc(courses.join(", ") || "-")}</div>
@@ -685,11 +779,11 @@
   function renderUjianSection() {
     const exams = collectUjian();
     if (!exams.length) {
-      return `<div class="mn-empty">Belum ada section UTS/UAS terdeteksi pada mata kuliah aktif.</div>`;
+      return `<div class="mn-empty">Belum ada kuis atau ujian pada mata kuliah aktif.</div>`;
     }
     const allItems = exams.flatMap((ex) => ex.items || []);
     const doneCount = allItems.filter((i) => i.done).length;
-    let html = `<div class="mn-card"><div class="mn-card-title">${ico("doc", 13)} Ujian (UTS/UAS) <span class="mn-chip">${exams.length} section</span> <span class="mn-chip">${doneCount}/${allItems.length} selesai</span></div><p class="mn-hint">Daftar diambil dari section UTS/UAS di data mata kuliah. Lembar Jawaban tersedia di menu Dokumen.</p></div>`;
+    let html = `<div class="mn-card"><div class="mn-card-title">${ico("doc", 13)} Ujian & Kuis <span class="mn-chip">${exams.length} section</span> <span class="mn-chip">${doneCount}/${allItems.length} selesai</span></div><p class="mn-hint">Daftar diambil dari Pre-Test, Post-Test, dan section ujian di data mata kuliah. Lembar Jawaban tersedia di menu Dokumen.</p></div>`;
     exams.forEach((ex) => {
       html += `<div class="mn-card"><div class="mn-card-title">${esc(ex.courseTitle)} <span class="mn-chip">${esc(ex.period)}</span></div><div class="mn-card-meta">${esc(ex.sectionName)}</div>`;
       if (!ex.items.length) {
@@ -700,10 +794,10 @@
           <div class="mn-row">
             <div class="mn-row-main">
               <div class="mn-row-title">${esc(item.title)}</div>
-              <div class="mn-row-meta">${esc(item.kt || "Ujian")}</div>
-              <div style="margin-top:4px;"><span class="mn-chip ${item.done ? "done" : "todo"}">${item.done ? "Selesai" : "Belum"}</span></div>
+              <div class="mn-row-meta">${esc(item.kind || item.kt || "Ujian")}</div>
+              <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;"><span class="mn-chip ${item.done ? "done" : "todo"}">${item.done ? "Selesai" : item.deadline?.closed ? "Ditutup" : "Belum"}</span>${deadlineChip(item.deadline)}</div>
             </div>
-            ${item.url ? `<a class="mn-link-btn primary" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ${ico("external", 11)}</a>` : ""}
+            ${item.url && !item.deadline?.closed ? `<a class="mn-link-btn primary" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ${ico("external", 11)}</a>` : item.deadline?.closed ? `<span class="mn-link-btn" style="opacity:0.55;cursor:not-allowed;">${ico("lock", 11)} Ditutup</span>` : ""}
           </div>
         `;
       });
@@ -728,7 +822,7 @@
         <div class="mn-card-title">${ico("doc", 13)} Lembar Jawaban UNPAM</div>
         <p class="mn-hint">Membuka lembar jawaban siap cetak dengan kop Yayasan Sasmita Jaya / Universitas Pamulang.</p>
         <label for="mn-prodi" style="display:block;margin-top:8px;font-size:10.5px;color:var(--text-secondary);">Program Studi (untuk kop lembar jawaban):</label>
-        <input type="text" id="mn-prodi" class="mn-search" style="margin-top:4px;" placeholder="Contoh: Teknik Informatika" value="${esc(localStorage.getItem("mentari_student_prodi") || "")}" />
+        <input type="text" id="mn-prodi" class="mn-search" style="margin-top:4px;" placeholder="Contoh: Teknik Informatika" value="${esc(localStorage.getItem("mentari_student_prodi") || ctx?.State?.userInfo?.prodi || "")}" />
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
           <button type="button" class="mn-link-btn primary" data-mn-action="sheet-lined">${ico("doc", 11)} Kop Bergaris</button>
           <button type="button" class="mn-link-btn" data-mn-action="sheet-plain">${ico("doc", 11)} Kop Polos</button>
@@ -831,14 +925,21 @@
 
   function startAutopilotPending() {
     const pending = listCoursesWithSubs()
-      .filter((r) => (isQuizType(r.kt) || isKuesionerType(r.kt)) && !r.done)
+      .filter(
+        (r) =>
+          (isQuizType(r.kt) || isKuesionerType(r.kt)) &&
+          !r.done &&
+          !getDeadline(r.sub, r.section).closed,
+      )
       .map((r) => ({
         title: r.title,
         courseTitle: r.courseTitle,
         kind: isQuizType(r.kt)
           ? r.kt === "PRE_TEST"
             ? "Pre-Test"
-            : "Post-Test"
+            : r.kt === "POST_TEST"
+              ? "Post-Test"
+              : "Kuis"
           : "Kuesioner",
         url: itemUrl(r),
         type: isKuesionerType(r.kt) ? "kuesioner" : "quiz",

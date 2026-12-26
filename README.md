@@ -26,15 +26,19 @@
 - **Auto-Pilot**: tombol di tab Tugas untuk membuka kuis/kuesioner yang belum selesai satu per satu.
 - **Ujian (UTS/UAS)** dan **Dokumen** di baris filter tab Tugas (setelah Kuesioner): **Rekap Tugas Forum (.doc)**, **Rekap Kuis & Evaluasi (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
 - **Thinking Level AI** dan pilihan model Gemini terbaru.
-- **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
+- **Daftar tugas** forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan, plus tab **Selesai** untuk item yang sudah selesai.
+- **Deteksi tenggat** dari teks dan field web: item lewat tenggat ditandai **Ditutup** dan tidak masuk tugas, Auto-Pilot, atau salin jadwal. Balasan forum, kuis, dan kuesioner ikut dikunci.
+- **Pengingat tenggat** di tab Notif: H-72 jam, H-24 jam, dan H-3 jam.
 - **Forum**: baca topik, balas langsung dari panel, dan salin topik.
-- **Notifikasi** balasan dosen di forum, plus notifikasi browser untuk balasan dosen dan tugas baru.
+- **Notifikasi** balasan dosen di forum, plus notifikasi browser untuk balasan dosen dan tugas baru. Waktu memakai format `DD/MM/YYYY | HH:mm:ss` WIB.
+- **Filter Ditarik** di tab Notif: mendeteksi topik atau balasan forum yang hilang sejak pemeriksaan terakhir, lengkap dengan nama penulis dan perannya.
+- **Foto profil MyUNPAM**: foto dari `my.unpam.ac.id` tampil di avatar header MENTARI dan panel Atur.
 - **Salin jadwal & tugas** yang belum selesai ke clipboard (tombol Salin Jadwal).
 - **Asisten AI Gemini**: bantu jawab kuis, saran tanggapan forum, dan chatbot AI melayang.
 - **Kuesioner cepat** di MENTARI dan MyUNPAM/KHS, auto isi kuesioner, auto selesai kuis.
 - **Presensi MyUNPAM** dan ringkasannya.
 - **Ringkasan Point KAK SISPEMA** di halaman `https://sispema.unpam.ac.id/beranda-mahasiswa`: hitung otomatis point Prestasi, Rekognisi, Bela Negara, dan Kegiatan Ilmiah yang sudah divalidasi, lengkap dengan predikat dan tautan SK-KAK.
-- **Bagi kelompok mahasiswa** (acak atau berurutan) dan salin daftar mahasiswa.
+- **Bagi kelompok mahasiswa** per mata kuliah (acak atau berurutan), pencarian nama/NIM, dan salin daftar mahasiswa.
 - **Catatan pribadi** per mata kuliah.
 - **Tema** terang, gelap, atau otomatis; haptic feedback di perangkat sentuh.
 - **Auto password** di halaman login MENTARI/MyUNPAM.

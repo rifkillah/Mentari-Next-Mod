@@ -1,5 +1,47 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v1.7 — Deteksi tenggat, pantau postingan ditarik, dan perbaikan sinkronisasi
+
+### Perbaikan sinkronisasi MENTARI
+- Kuesioner hanya tampil di pertemuan yang benar-benar punya kuesioner di web (hapus kuesioner palsu di tiap pertemuan).
+- Tugas/Assignment sekarang tampil dan membuka halaman `/assignment/:id` yang sama dengan web.
+- Item yang sudah selesai tetap bisa dibuka; tidak dikunci lagi.
+- Tab Ujian sekarang berisi semua Pre-Test, Post-Test, dan kuis. Sebelumnya tab kosong karena mencari section UTS/UAS yang tidak ada.
+- Data panel diperbarui dari server setiap halaman dimuat, walaupun sudah ada cache.
+- Hitungan reply forum dan notifikasi dibatasi ke topik yang benar agar tidak tercampur antartopik.
+- Filter **Tugas** hanya menampilkan pertemuan yang dibuka dosen: ada Forum Diskusi, Penugasan Terstruktur, Forum Tambahan Baru (misalnya Tugas Pembuatan Test Case), Post-Test, atau Kuesioner. Buku ISBN, video ajar, PowerPoint, artikel riset, link vcon, dan Pre-Test mati secara bawaan.
+- Di **Pengaturan** ada bagian **Deteksi Tugas** untuk menyalakan atau mematikan tiap jenis deteksi (Forum Diskusi, Forum Tambahan Baru, Penugasan Terstruktur, Post-Test, Kuesioner, Pre-Test, Buku ISBN, Video Ajar, Power Point, Artikel Riset/Materi Lain, Link V-Con). Pengaturan bisa untuk **Semua Mata Kuliah** atau satu mata kuliah tertentu, dengan tombol **Pakai Pengaturan Semua** untuk mengembalikan matkul ke bawaan.
+- Pertemuan di filter **Tugas** hilang otomatis setelah semua tugas di pertemuan itu selesai, termasuk Pre-Test. Pertemuan yang belum dibuka dosen tidak ditampilkan.
+- Filter **Forum** hanya menampilkan forum yang sedang aktif dan belum dikerjakan. Jika tidak ada, muncul tampilan **Semua Beres!** seperti di MENTARI MOD.
+- Saat filter **Tugas**, **Forum**, **Kuis**, atau **Kuesioner** tidak menemukan tugas yang perlu dikerjakan, panel menampilkan **Semua Beres!** dengan pesan sesuai jenis tugasnya.
+- Post-Test atau item lain yang masih terkunci (masih ada peringatan, misalnya "Silakan selesaikan Pretest terlebih dahulu") tidak dihitung sebagai tugas yang dibuka.
+- Panel memeriksa data terbaru tiap 60 detik dan saat tab kembali aktif. Tugas, forum, kuis, atau kuesioner baru muncul di tab Notifikasi dan memicu notifikasi browser bila diaktifkan.
+- Perbaikan error pada pemeriksaan berkala yang bisa menghentikan sinkronisasi otomatis.
+- Prodi otomatis diisi dari token login untuk lembar jawaban.
+- Quiz Helper menutup diri di halaman kuis yang sudah selesai.
+
+### Tugas, tenggat, dan pengingat
+- Filter **Tugas** menampilkan tugas yang belum selesai. Tab **Selesai** menampilkan item yang sudah selesai.
+- Tenggat dibaca dari teks konten dan field web dengan format yang dipakai dosen, misalnya `Minggu, 5 Sept 2026 Pukul: 23.59 WIB`, `ikuti forum diskusi sampai tanggal 11 september 2026, hari jumat jam 18:00`, atau `DD/MM/YYYY | HH:mm:ss`.
+- Item yang melewati tenggat diberi tanda **Tenggat: ... • Ditutup**. Item tertutup tidak masuk daftar tugas, Auto-Pilot, atau salin jadwal.
+- Balasan forum dikunci dengan tombol **Ditutup**. Aksi kuis dan kuesioner juga dikunci. Status tenggat dicek ulang saat form dibuka dan dikirim, serta tampil di Ujian, Riwayat, dan Rekap.
+- Tab Notif menampilkan pengingat tenggat pada H-72 jam, H-24 jam, dan H-3 jam. Tiap tahap muncul sekali per item.
+
+### Forum, riwayat, dan notifikasi
+- Waktu topik forum, balasan, riwayat, dan notifikasi memakai format `DD/MM/YYYY | HH:mm:ss` WIB.
+- Perbaikan timestamp notifikasi dosen memakai `createdAt`. Label edit hanya muncul bila web menyediakan data edit, jadi label "Tidak diedit" palsu tidak muncul lagi.
+- Filter **Ditarik** di tab Notif (di sebelah kiri **Semua**): ekstensi menyimpan salinan daftar topik dan balasan forum tiap pertemuan, lalu menandai topik atau balasan yang hilang saat pemeriksaan berikutnya.
+- Notifikasi **Ditarik** menyebut judul topik, nama penulis, dan perannya (Dosen/Mahasiswa), plus kutipan isi terakhir. Ekstensi hanya tahu penulis postingan, bukan siapa yang menghapus.
+
+### Kelas dan profil
+- Tab Kelas punya chip pilihan mahasiswa per mata kuliah. Pilihan mata kuliah ikut menentukan daftar mahasiswa untuk Bagi Kelompok dan Salin Semua.
+- Foto profil diambil dari `my.unpam.ac.id` lalu ditampilkan di avatar header MENTARI dan panel Atur. Bila belum ada foto, avatar memakai inisial.
+- Izin `storage` ditambahkan untuk menyimpan foto profil antar situs.
+
+### Catatan rilis ini
+- Versi: `1.7`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v1.6 — Animasi antarmuka
 
 - Tambah animasi ringan di panel utama, popup, halaman login, tab Modern/Riwayat, Quiz Helper, kotak diskusi AI, dan dialog API key.

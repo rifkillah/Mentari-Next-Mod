@@ -796,6 +796,10 @@
     .item-row.completed-item {
       opacity: 0.72;
     }
+    .item-row.closed-item {
+      opacity: 0.82;
+      border-style: dashed;
+    }
     .item-main {
       display: flex;
       align-items: flex-start;
@@ -860,6 +864,26 @@
     .status-todo {
       background: var(--accent-soft);
       color: var(--accent);
+    }
+    .status-closed {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+    }
+    .deadline-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: var(--bg-hover);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .deadline-tag.closed {
+      background: var(--danger-soft);
+      color: var(--danger-text);
     }
     .item-actions {
       display: flex;
@@ -947,6 +971,52 @@
     }
 
     /* Kelas / Students Tab */
+    .mhs-scope-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mhs-scope-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .mhs-scope-chip > span:first-of-type {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 190px;
+    }
+    .mhs-scope-chip:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .mhs-scope-chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .mhs-scope-count {
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--bg-hover);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .mhs-scope-chip.active .mhs-scope-count {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
     .student-list-card {
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
@@ -1086,6 +1156,17 @@
       border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
       background: var(--accent-soft);
     }
+    .settings-avatar-link {
+      display: inline-flex;
+      flex-shrink: 0;
+      text-decoration: none;
+      border-radius: 8px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .settings-avatar-link:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
     .settings-avatar {
       width: 36px;
       height: 36px;
@@ -1098,6 +1179,14 @@
       font-size: 16px;
       font-weight: 800;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .settings-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: inherit;
     }
     .settings-label {
       font-size: 13px;
