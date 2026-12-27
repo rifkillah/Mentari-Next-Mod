@@ -1,0 +1,231 @@
+# Pembaruan — Mentari Next (Mod)
+
+## v2.0 — Tab Profil dan data pribadi MyUNPAM
+
+### Tab Profil
+- Tab **Profil** baru di panel, di antara **Notif** dan **Atur**.
+- Kartu data pribadi menampilkan foto potret di kiri, lalu nama, NIM, kelas, status, dan program studi di kanan.
+- Di bawahnya ada 8 baris data: **Awal Kuliah**, **NIM**, **Nama**, **Tanggal Lahir**, **Program Studi**, **Prog. Perkuliahan**, **Kelas**, dan **Status Mahasiswa**.
+- Data diambil realtime dari `https://my.unpam.ac.id/data-pribadi` (API `biodata/mahasiswa` dan `biodata/mahasiswa/foto`) memakai sesi login MyUNPAM milik pengguna sendiri.
+- Tombol **Perbarui** mengambil data terbaru, dan tombol **Buka Data Pribadi** membuka halaman `my.unpam.ac.id/data-pribadi`.
+- Selama data belum ada, panel menampilkan petunjuk untuk membuka dan login di `my.unpam.ac.id`.
+- Bila sesi MyUNPAM berakhir, panel menampilkan pesan untuk login ulang.
+
+### Sinkronisasi data MyUNPAM
+- Content script di `my.unpam.ac.id` menangkap token sesi dari `localStorage` dan request halaman, lalu menyimpan data pribadi dan foto ke `chrome.storage.local`.
+- Panel MENTARI menerima salinan data lewat `localStorage` dan event, sehingga data tetap tersedia saat tab Profil dibuka.
+- Tab navigasi dirapatkan agar 6 tab muat rapi.
+
+### Catatan rilis ini
+- Versi: `2.0`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.9 — Hitung mundur UTS/UAS, agenda kalender akademik, dan ringkasan beranimasi
+
+### Ringkasan akademik beranimasi
+- Ringkasan tab Tugas sekarang punya animasi: ikon jam dengan cincin berputar dan denyut halus saat hitung mundur berjalan.
+- Angka hari memakai warna gradien, jam dan menit berganti tiap detik, dan detik berkedip oranye tanpa mereset animasi lain.
+- Kilau cahaya bergerak di bilah ringkasan, badge semester dan titik agenda berdenyut, serta label bernapas saat data sedang dimuat.
+- Ringkasan bereaksi halus saat disorot dan difokus. Semua animasi berhenti otomatis bila pengguna mengaktifkan pengurangan gerak (`prefers-reduced-motion`).
+
+### Hitung mundur dan agenda kalender akademik
+- Teks jumlah pertemuan menunggu di kiri ringkasan tab Tugas diganti menjadi hitung mundur **UTS**, lalu otomatis lanjut ke **UAS** setelah pekan UTS selesai. Format sisa waktu: jumlah hari dan `HH:mm:ss`.
+- Tanggal UTS/UAS dan seluruh agenda diambil dari gambar kalender akademik di `KALENDER-AKADEMIK-<kode semester>` bagian `KALENDER_AKADEMIK`, lalu dibaca dengan **Gemini AI** dan disimpan di cache.
+- Ringkasan juga menampilkan semester saat ini (diambil dari `my.unpam.ac.id/beranda`) beserta **Gasal/Genap** dan tahun akademik, serta agenda kalender untuk hari ini atau agenda berikutnya.
+- Klik ringkasan membuka daftar lengkap agenda kalender akademik (tanggal, judul, dan keterangan tiap kegiatan), termasuk UTS dan UAS. Ada tombol **Perbarui** untuk memproses ulang gambar kalender.
+
+### Peringatan API key
+- Pengguna baru yang belum punya Gemini API key mendapat popup peringatan yang menjelaskan fitur yang tidak bekerja tanpa API key (Asisten AI Gemini, Auto-Pilot/Quiz Helper, dan hitung mundur/agenda kalender). Popup punya pilihan **Lanjut tanpa API key** dan tidak muncul terus setelah ditutup.
+
+### Catatan rilis ini
+- Versi: `1.9`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.8 — Bypass Konfirmasi Redirect SSO, tombol Satu Unpam, dan perapian panel
+
+### Bypass Konfirmasi Redirect SSO
+- Tombol **Presensi** dan tautan MyUNPAM tidak berhenti di halaman **Konfirmasi Redirect** SATU UNPAM. Saat halaman konfirmasi muncul untuk domain `my.unpam.ac.id`, ekstensi langsung menuju endpoint redirect MyUNPAM. Berlaku di `satu.unpam.ac.id` dan `satu.sasmitagroup.org`.
+- Halaman konfirmasi untuk domain lain tetap tampil seperti biasa.
+
+### Menu Satu Unpam dan perapian panel
+- Tambah tombol **Satu Unpam** di samping **Presensi** pada tab Tugas. Tombol membuka `https://satu.sasmitagroup.org/` di tab baru.
+- Rapikan tombol **Auto-Pilot**, **Salin Jadwal**, **Presensi**, dan **Satu Unpam** di tab Tugas agar menempel ke kanan dan baris keduanya rata kanan.
+- Perbaiki label versi di panel, popup, halaman login, panduan, Presensi, dan QuickSurvey agar memakai versi rilis terbaru (`v1.8`).
+
+## v1.7 — Deteksi tenggat, pantau postingan ditarik, dan perbaikan sinkronisasi
+
+### Perbaikan sinkronisasi MENTARI
+- Kuesioner hanya tampil di pertemuan yang benar-benar punya kuesioner di web (hapus kuesioner palsu di tiap pertemuan).
+- Tugas/Assignment sekarang tampil dan membuka halaman `/assignment/:id` yang sama dengan web.
+- Item yang sudah selesai tetap bisa dibuka; tidak dikunci lagi.
+- Tab Ujian sekarang berisi semua Pre-Test, Post-Test, dan kuis. Sebelumnya tab kosong karena mencari section UTS/UAS yang tidak ada.
+- Data panel diperbarui dari server setiap halaman dimuat, walaupun sudah ada cache.
+- Hitungan reply forum dan notifikasi dibatasi ke topik yang benar agar tidak tercampur antartopik.
+- Filter **Tugas** hanya menampilkan pertemuan yang dibuka dosen: ada Forum Diskusi, Penugasan Terstruktur, Forum Tambahan Baru (misalnya Tugas Pembuatan Test Case), Post-Test, atau Kuesioner. Buku ISBN, video ajar, PowerPoint, artikel riset, link vcon, dan Pre-Test mati secara bawaan.
+- Di **Pengaturan** ada bagian **Deteksi Tugas** untuk menyalakan atau mematikan tiap jenis deteksi (Forum Diskusi, Forum Tambahan Baru, Penugasan Terstruktur, Post-Test, Kuesioner, Pre-Test, Buku ISBN, Video Ajar, Power Point, Artikel Riset/Materi Lain, Link V-Con). Pengaturan bisa untuk **Semua Mata Kuliah** atau satu mata kuliah tertentu, dengan tombol **Pakai Pengaturan Semua** untuk mengembalikan matkul ke bawaan.
+- Pertemuan di filter **Tugas** hilang otomatis setelah semua tugas di pertemuan itu selesai, termasuk Pre-Test. Pertemuan yang belum dibuka dosen tidak ditampilkan.
+- Filter **Forum** hanya menampilkan forum yang sedang aktif dan belum dikerjakan. Jika tidak ada, muncul tampilan **Semua Beres!** seperti di MENTARI MOD.
+- Saat filter **Tugas**, **Forum**, **Kuis**, atau **Kuesioner** tidak menemukan tugas yang perlu dikerjakan, panel menampilkan **Semua Beres!** dengan pesan sesuai jenis tugasnya.
+- Post-Test atau item lain yang masih terkunci (masih ada peringatan, misalnya "Silakan selesaikan Pretest terlebih dahulu") tidak dihitung sebagai tugas yang dibuka.
+- Panel memeriksa data terbaru tiap 60 detik dan saat tab kembali aktif. Tugas, forum, kuis, atau kuesioner baru muncul di tab Notifikasi dan memicu notifikasi browser bila diaktifkan.
+- Perbaikan error pada pemeriksaan berkala yang bisa menghentikan sinkronisasi otomatis.
+- Prodi otomatis diisi dari token login untuk lembar jawaban.
+- Quiz Helper menutup diri di halaman kuis yang sudah selesai.
+
+### Tugas, tenggat, dan pengingat
+- Filter **Tugas** menampilkan tugas yang belum selesai. Tab **Selesai** menampilkan item yang sudah selesai.
+- Tenggat dibaca dari teks konten dan field web dengan format yang dipakai dosen, misalnya `Minggu, 5 Sept 2026 Pukul: 23.59 WIB`, `ikuti forum diskusi sampai tanggal 11 september 2026, hari jumat jam 18:00`, atau `DD/MM/YYYY | HH:mm:ss`.
+- Item yang melewati tenggat diberi tanda **Tenggat: ... • Ditutup**. Item tertutup tidak masuk daftar tugas, Auto-Pilot, atau salin jadwal.
+- Balasan forum dikunci dengan tombol **Ditutup**. Aksi kuis dan kuesioner juga dikunci. Status tenggat dicek ulang saat form dibuka dan dikirim, serta tampil di Ujian, Riwayat, dan Rekap.
+- Tab Notif menampilkan pengingat tenggat pada H-72 jam, H-24 jam, dan H-3 jam. Tiap tahap muncul sekali per item.
+
+### Forum, riwayat, dan notifikasi
+- Waktu topik forum, balasan, riwayat, dan notifikasi memakai format `DD/MM/YYYY | HH:mm:ss` WIB.
+- Perbaikan timestamp notifikasi dosen memakai `createdAt`. Label edit hanya muncul bila web menyediakan data edit, jadi label "Tidak diedit" palsu tidak muncul lagi.
+- Filter **Ditarik** di tab Notif (di sebelah kiri **Semua**): ekstensi menyimpan salinan daftar topik dan balasan forum tiap pertemuan, lalu menandai topik atau balasan yang hilang saat pemeriksaan berikutnya.
+- Notifikasi **Ditarik** menyebut judul topik, nama penulis, dan perannya (Dosen/Mahasiswa), plus kutipan isi terakhir. Ekstensi hanya tahu penulis postingan, bukan siapa yang menghapus.
+
+### Kelas dan profil
+- Tab Kelas punya chip pilihan mahasiswa per mata kuliah. Pilihan mata kuliah ikut menentukan daftar mahasiswa untuk Bagi Kelompok dan Salin Semua.
+- Foto profil diambil dari `my.unpam.ac.id` lalu ditampilkan di avatar header MENTARI dan panel Atur. Bila belum ada foto, avatar memakai inisial.
+- Izin `storage` ditambahkan untuk menyimpan foto profil antar situs.
+
+### Catatan rilis ini
+- Versi: `1.7`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.6 — Animasi antarmuka
+
+- Tambah animasi ringan di panel utama, popup, halaman login, tab Modern/Riwayat, Quiz Helper, kotak diskusi AI, dan dialog API key.
+- Animasi mencakup munculnya kartu, hover tombol, perpindahan tab, chip filter, dan ikon status.
+- Semua animasi berhenti otomatis bila pengguna mengaktifkan pengurangan gerak (`prefers-reduced-motion`).
+
+### Catatan rilis ini
+- Versi: `1.6`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.5 — Gabungkan Ujian & Dokumen ke tab Tugas
+
+- Hapus tab **Modern** dari panel.
+- Pindahkan tombol **Ujian** dan **Dokumen** ke baris filter tab **Tugas**, setelah **Kuesioner**.
+- Isi Ujian dan Dokumen tampil di tab Tugas saat tombol dipilih.
+
+### Catatan rilis ini
+- Versi: `1.5`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.4 — Rapikan fitur duplikat
+- Hapus submenu **Kuis & Evaluasi** dan **Mata Kuliah** di tab Modern karena fungsinya sudah ada di tab Tugas.
+- Pindahkan **Auto-Pilot** ke tombol di tab Tugas (mulai/stop antrean kuis dan kuesioner yang belum selesai).
+- Hapus tombol Lembar Jawaban yang dobel di kartu Ujian; Lembar Jawaban cukup di menu Dokumen.
+- Tambah **Rekap Kuis & Evaluasi (.doc)** di menu Dokumen.
+- Tab Modern sekarang berisi menu **Ujian** dan **Dokumen**.
+- Progres Ujian menampilkan jumlah item selesai/total.
+
+### Catatan rilis ini
+- Versi: `1.4`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.3 — Riwayat Forum dan fitur Mentari Mod v2.3.0
+
+### Riwayat Forum
+- Tab **Riwayat** baru di panel: topik dan balasan forum yang kamu kirim, dikelompokkan per mata kuliah.
+- Ada tombol **Muat Ulang** untuk mengambil riwayat terbaru dari server MENTARI.
+- Tiap topik punya tautan langsung ke halaman forumnya.
+
+### Kuis, Ujian, dan Mata Kuliah
+- Tab **Modern** berisi menu **Kuis & Evaluasi**, **Ujian**, **Mata Kuliah**, dan **Alat**.
+- **Kuis & Evaluasi**: daftar Pre-Test, Post-Test, dan Kuesioner beserta status selesai/belum.
+- **Auto-Pilot Kuis & Evaluasi**: membuka kuis/kuesioner yang belum selesai satu per satu, dengan panel kecil di halaman kuis untuk lanjut atau berhenti.
+- **Ujian**: mendeteksi section UTS/UAS dari data mata kuliah.
+- **Mata Kuliah**: daftar mata kuliah, progres pertemuan, dan materi yang bisa dibuka atau diunduh.
+- **Rekap Tugas Forum**: unduh rekap forum diskusi sebagai file Word (.doc).
+- **Lembar Jawaban UNPAM**: lembar siap cetak dengan kop Yayasan Sasmita Jaya / Universitas Pamulang (Kop Bergaris atau Kop Polos).
+
+### AI
+- Pilihan model Gemini baru: Gemini Helium, Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.6 Flash, dan Gemini 3 Flash Preview.
+- Pengaturan **Thinking Level AI** (Otomatis, Minimal, Low, Medium, High, XHigh) untuk kuis dan forum.
+
+### Catatan rilis ini
+- Versi: `1.3`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.2 — Ringkasan Point KAK SISPEMA dan logo baru
+
+### Ringkasan Point KAK SISPEMA (khusus beranda mahasiswa)
+- Fitur **Ringkasan Point KAK** hanya muncul di `https://sispema.unpam.ac.id/beranda-mahasiswa`.
+- Tombol melayang di pojok kanan bawah membuka popup ringkasan point KAK.
+- Menghitung otomatis point **Prestasi, Rekognisi, Bela Negara, dan Kegiatan Ilmiah** yang sudah divalidasi dari data ajuan di SISPEMA.
+- Ringkasan per kategori, total keseluruhan, dan predikat (Kurang, Baik, Sangat Baik, Unggul).
+- Daftar detail per kategori hanya untuk luaran berstatus "TELAH DIVALIDASI".
+- Memakai sesi login SISPEMA milik pengguna sendiri; data tidak dikirim ke pembuat ekstensi.
+- Tautan dokumen resmi SK-KAK (SK-KAK.pdf).
+- Tombol muat ulang data, tombol "Coba Lagi", dan pesan jelas bila sesi login berakhir.
+- Tampilan mengikuti tema terang/gelap dan responsif di layar HP.
+- Logika perhitungan diadaptasi dari ekstensi KAK SISPEMA.
+
+### Logo dan tampilan
+- **Logo ekstensi baru** (MOD NEXT) untuk ikon ekstensi, popup, panel, notifikasi, halaman login, dan README.
+- Logo halaman login kini memakai file lokal di dalam ekstensi, tidak lagi mengambil dari URL GitHub.
+
+### Catatan rilis ini
+- Versi: `1.2`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.1 — Fitur baru dari Mentari Enhancer, Mentari Assistant, dan Mentari Antigravity Copilot
+
+Rilis ini menambah banyak fitur baru. Semua fitur berjalan lokal di browser. Tidak ada server tambahan dan tidak perlu kunci aktivasi.
+
+### Panel asisten baru
+- Panel baru dengan tab **Tugas, Kelas, Notif, Atur**.
+- Ada **Buku Panduan** di dalam panel.
+- Tema panel: **Otomatis, Gelap, atau Terang**.
+- Pencarian tugas dan filter tipe: **Semua, Forum, Kuis, Kuesioner**.
+- Pencarian dan filter mata kuliah di tab Kelas.
+- Tombol cek pembaruan di tab Atur.
+
+### Tugas dan forum
+- Daftar forum, kuis, dan kuesioner yang belum selesai dari semua pertemuan.
+- Baca konten topik forum dari panel.
+- Balas forum langsung dari panel.
+- Salin NIM, salin semua daftar mahasiswa, salin topik forum.
+- Tab **Notif**: balasan dosen di forum, filter "Ke Saya" dan "Semua", hapus satu atau semua.
+
+### Asisten AI Gemini
+- **Chatbot AI Gemini melayang** di halaman MENTARI. Riwayat chat tersimpan di browser.
+- Bantuan jawab kuis dengan AI.
+- Saran tanggapan, rangkuman, dan pertanyaan forum dengan AI.
+- Pilih model Gemini, termasuk daftar model dari API key sendiri.
+- API key disimpan di browser (localStorage), tidak dikirim ke pembuat ekstensi.
+
+### Kuesioner dan presensi
+- Auto isi kuesioner MENTARI.
+- QuickSurvey untuk survei MyUNPAM/KHS.
+- **Panel Auto-Kuesioner KHS MyUNPAM**: banyak preset jawaban dan mode batch untuk beberapa mata kuliah.
+- Presensi MyUNPAM dan tautan cepat ke halaman presensi.
+
+### Kelas
+- **Bagi kelompok mahasiswa**: acak atau berurutan.
+- Salin dan hapus data kelompok.
+
+### Catatan, tampilan, dan lainnya
+- **Catatan pribadi per mata kuliah** di halaman mata kuliah.
+- **Notifikasi browser**: kabar saat ada balasan dosen baru dan tugas baru.
+- **Salin Jadwal**: menyalin jadwal dan tugas yang belum selesai ke clipboard.
+- **Haptic feedback** di perangkat sentuh.
+- **Auto password login** di halaman login MENTARI dan MyUNPAM.
+- Halaman login MENTARI dengan info versi, author, dan tautan sosial.
+- Mentari Fox Playground tetap ada.
+
+### Perbaikan
+- Nama ekstensi dan tautan GitHub memakai repo ini.
+- Deskripsi manifest tetap di bawah 132 karakter.
+- Perintah `node build.mjs` membuat paket untuk Chromium dan Firefox.
+
+### Catatan rilis ini
+- Versi: `1.1`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
+## v1.0 — Rilis pertama
+
+- Rilis awal Mentari Next (Mod).
