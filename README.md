@@ -137,7 +137,7 @@ Ekstensi ini berjalan langsung dari folder lokal di banyak browser
 1. Buka chrome://extensions/ (Edge: edge://extensions/, Opera: opera://extensions/)
 2. Aktifkan "Developer mode" / "Mode Pengembang"
 3. Klik "Load unpacked" / "Muat yang belum dikemas"
-4. Pilih folder dist/chromium (build lokal) atau folder hasil ekstrak zip (unduhan)
+4. Pilih folder hasil ekstrak zip, yaitu folder `Mentari-Next-Mod-chromium` (folder yang berisi `manifest.json`)
 ```
 
 ### Firefox (desktop)
@@ -145,13 +145,13 @@ Ekstensi ini berjalan langsung dari folder lokal di banyak browser
 ```
 1. Buka about:debugging#/runtime/this-firefox
 2. Klik "Load Temporary Add-on..."
-3. Pilih file manifest.json di folder dist/firefox atau folder hasil ekstrak zip
+3. Pilih file `manifest.json` di folder hasil ekstrak zip, yaitu folder `Mentari-Next-Mod-firefox`
 ```
 
 Catatan: add-on hasil muat sementara hilang saat Firefox ditutup.
 Untuk pemakaian permanen di Firefox Developer Edition/Nightly/ESR,
 set `xpinstall.signatures.required` ke `false` di about:config,
-lalu pasang `manifest.json` (dari folder dist/firefox atau folder hasil ekstrak zip) lewat about:addons.
+lalu pasang `manifest.json` di folder hasil ekstrak zip `Mentari-Next-Mod-firefox` lewat about:addons.
 
 ### Mises Browser (iOS/Android)
 
@@ -166,7 +166,7 @@ tanpa password, kemudian:
 4. Pilih "Extensions"
 5. Aktifkan "Developer Mode"
 6. Klik "+ (from .zip/.crx/.user.js)"
-7. Pilih file zip (dist/Mentari-Next-Mod-chromium.zip hasil build, atau zip baru hasil kompres ulang)
+7. Pilih file zip baru hasil kompres ulang tadi
 8. Refresh halaman MENTARI
 ```
 
