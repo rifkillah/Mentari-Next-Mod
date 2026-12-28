@@ -1,5 +1,18 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.1 — Pengaturan pindah ke header panel
+
+### Panel utama
+- Kartu profil di tab Atur dihapus, karena menu Profil sudah punya tab sendiri.
+- Tombol **Atur** dipindah dari bar tab ke header panel: ikon gerigi di antara ikon tanda tanya dan ikon perbarui.
+- Klik ikon gerigi untuk membuka pengaturan; klik lagi untuk kembali ke tab sebelumnya.
+- Bar tab sekarang berisi 5 tab: Tugas, Riwayat, Kelas, Notif, dan Profil.
+- Nama penulis di footer panel ditulis lengkap: **Rifkillah Muliya Al-faris**.
+
+### Catatan rilis ini
+- Versi: `2.1`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.0 — Tab Profil dan data pribadi MyUNPAM
 
 ### Tab Profil
