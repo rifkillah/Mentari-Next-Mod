@@ -18,7 +18,7 @@ Repo ini hanya berisi paket siap pasang (zip). Kode sumber disimpan privat oleh 
 
 ## ✨ Fitur
 
-- **Panel asisten** dengan tab Tugas, Riwayat, Kelas, Notif, Profil, dan Atur, plus Buku Panduan.
+- **Panel asisten** dengan tab Tugas, Riwayat, Kelas, Notif, dan Profil, plus tombol Pengaturan dan Buku Panduan di header.
 - **Riwayat Forum**: topik dan balasan forum yang kamu kirim, per mata kuliah.
 - **Auto-Pilot**: tombol di tab Tugas untuk membuka kuis/kuesioner yang belum selesai satu per satu.
 - **Ujian (UTS/UAS)** dan **Dokumen** di baris filter tab Tugas (setelah Kuesioner): **Rekap Tugas Forum (.doc)**, **Rekap Kuis & Evaluasi (.doc)**, dan **Lembar Jawaban UNPAM** siap cetak.
@@ -45,6 +45,44 @@ Repo ini hanya berisi paket siap pasang (zip). Kode sumber disimpan privat oleh 
 - **Tema** terang, gelap, atau otomatis; haptic feedback di perangkat sentuh.
 - **Auto password** di halaman login MENTARI/MyUNPAM.
 - **Mentari Fox Playground** di halaman utama.
+
+## 📸 Tangkapan Layar
+
+Tampilan panel Mentari Next (Mod) dengan data contoh.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/tugas.png" width="300" alt="Tab Tugas"><br>
+      <b>Tab Tugas</b><br>
+      Hitung mundur UTS/UAS, semester, dan agenda kalender. Ada tombol Auto-Pilot, Salin Jadwal, Presensi, dan Satu Unpam. Daftar tugas dikelompokkan per mata kuliah dan per pertemuan, dengan status Belum, Selesai, atau Ditutup serta tenggat waktu.
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/kelas.png" width="300" alt="Tab Kelas"><br>
+      <b>Tab Kelas</b><br>
+      Daftar mahasiswa per mata kuliah. Cari nama atau NIM, bagi kelompok secara acak atau berurutan, dan salin daftar mahasiswa ke clipboard.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/notif.png" width="300" alt="Tab Notif"><br>
+      <b>Tab Notif</b><br>
+      Pemberitahuan balasan dosen dan tugas baru. Filter Ke Saya, Ditarik, atau Semua. Tombol Periksa Sekarang mengambil data terbaru, dan Hapus Semua membersihkan daftar.
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshots/profil.png" width="300" alt="Tab Profil"><br>
+      <b>Tab Profil</b><br>
+      Data pribadi mahasiswa dari my.unpam.ac.id/data-pribadi: foto, nama, NIM, kelas, status, program studi, dan data lainnya. Tombol Perbarui mengambil data terbaru, dan tombol Buka membuka halaman sumber.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="assets/screenshots/atur.png" width="300" alt="Pengaturan"><br>
+      <b>Pengaturan</b><br>
+      Dibuka lewat ikon gerigi di header panel. Atur tema, AI Chatbot, Auto Finish Quiz, notifikasi browser, jenis tugas yang dideteksi, model Gemini, thinking level AI, dan API key.
+    </td>
+  </tr>
+</table>
 
 ## 📦 Download
 
