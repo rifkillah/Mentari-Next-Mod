@@ -102,6 +102,26 @@ Tampilan panel Mentari Next (Mod) dengan data contoh.
 > Zip memakai enkripsi AES-256. Gunakan **7-Zip** atau **WinRAR** untuk mengekstrak.
 > Windows Explorer bawaan belum tentu bisa membuka zip AES.
 
+## ⚡ Cara Instalasi Cepat (Microsoft Edge Add-ons)
+
+Ekstensi ini tersedia resmi di Microsoft Edge Add-ons. Cara ini paling mudah
+dan langsung terpasang tanpa zip atau mode pengembang.
+
+<p align="center">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/mentari-next-mod/oknpcehiacafclfklgdighliakmkfncc?hl=id">
+    <img src="https://img.shields.io/badge/⬇%20Microsoft%20Edge%20Add--ons-Pasang%20Resmi-0078D7?style=for-the-badge&logo=microsoftedge&logoColor=white"/>
+  </a>
+</p>
+
+1. Buka [Mentari Next (Mod) di Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/mentari-next-mod/oknpcehiacafclfklgdighliakmkfncc?hl=id).
+2. Klik **Dapatkan** (Get).
+3. Klik **Tambahkan ekstensi** (Add extension) pada dialog konfirmasi.
+4. Buka atau muat ulang halaman MENTARI.
+
+> [!NOTE]
+> Saat ini rilis resmi di toko hanya tersedia di Microsoft Edge Add-ons.
+> Untuk Chrome, Brave, Opera, Vivaldi, Firefox, dan Mises, pakai cara instalasi lokal di bawah.
+
 ## Cara Instalasi (Ekstensi Lokal)
 
 Ekstensi ini berjalan langsung dari folder lokal di banyak browser
