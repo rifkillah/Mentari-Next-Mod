@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.6 — Kotak dan kartu menyesuaikan tema wallpaper ASCII
+
+### Tampilan kotak mengikuti tema
+- Kotak gelap di dashboard dan halaman lain (kartu, panel, bilah atas, sidebar, menu, dialog, kolom input) sekarang memakai warna panel/kartu dari tema yang dipilih, dengan latar semi-transparan, efek blur, serta warna teks, garis tepi, dan tombol yang serasi.
+- Tema terang memakai kotak terang dengan teks gelap; tema gelap memakai kotak gelap dengan teks terang. Contoh: Aurora menjadi biru tua tembus pandang, Emerald Matrix menjadi hijau tua tembus pandang.
+- Saat tema dimatikan (Nonaktif), tampilan kotak kembali seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.6`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.5 — Tema Wallpaper ASCII di seluruh halaman MENTARI
 
 ### Menu Tema Wallpaper ASCII
