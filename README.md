@@ -137,7 +137,7 @@ Ekstensi ini berjalan langsung dari folder lokal di banyak browser
 1. Buka chrome://extensions/ (Edge: edge://extensions/, Opera: opera://extensions/)
 2. Aktifkan "Developer mode" / "Mode Pengembang"
 3. Klik "Load unpacked" / "Muat yang belum dikemas"
-4. Pilih folder hasil ekstrak zip, yaitu folder `Mentari-Next-Mod-chromium`
+4. Pilih folder hasil ekstrak zip, yaitu folder `Mentari-Next-Mod-chromium` (folder yang berisi `manifest.json`)
 ```
 
 ### Firefox (desktop)
