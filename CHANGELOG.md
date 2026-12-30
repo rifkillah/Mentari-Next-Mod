@@ -1,5 +1,24 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.3 — Mode offline otomatis tanpa tab Offline
+
+### Tab Offline dihapus
+- Tab **Offline** di panel dihapus. Data offline sekarang dipakai langsung di tab **Tugas**, tanpa menu terpisah.
+- Semua mata kuliah dan isi pertemuan (forum, post, reply, tugas, kuis, kuesioner, materi) tetap tampil dari cache saat internet lambat, server tidak merespons, atau muncul verifikasi Cloudflare.
+
+### Perbaikan sakelar on/off
+- Sakelar **Simpan Materi & Forum Offline** di Pengaturan sekarang tersimpan di `localStorage` dan tidak mati lagi saat halaman di-refresh.
+- Status on/off dibaca langsung dari `localStorage`, jadi tetap benar walaupun modul offline belum selesai dimuat.
+- Modul offline dimuat ulang otomatis bila belum tersedia.
+
+### Cadangan data offline
+- Jika pengambilan data mata kuliah gagal, ekstensi memakai data tersimpan di cache offline.
+- Jika detail salah satu mata kuliah gagal dimuat, ekstensi memakai detail terakhir yang tersimpan.
+
+### Catatan rilis ini
+- Versi: `2.3`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.2 — Mode Offline: semua mata kuliah, post, dan reply forum
 
 ### Tab Offline
