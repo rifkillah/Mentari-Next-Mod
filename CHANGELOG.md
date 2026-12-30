@@ -1,5 +1,27 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.2 — Mode Offline: semua mata kuliah, post, dan reply forum
+
+### Tab Offline
+- Tab baru **Offline** di panel untuk membuka semua mata kuliah beserta isi setiap pertemuan tanpa internet.
+- Setiap mata kuliah menampilkan pertemuan dan itemnya: forum (topik, post, dan reply), tugas, kuis, kuesioner, serta materi beserta tautan atau lampirannya.
+- Ada pencarian untuk menyaring mata kuliah, pertemuan, dan topik forum.
+- Data disimpan di IndexedDB browser (cadangan di `localStorage` bila tidak tersedia), jadi tidak hilang saat tab ditutup.
+
+### Sinkronisasi dan antrean offline
+- Tombol **Sinkronkan Sekarang** menyimpan data mata kuliah dan forum terbaru saat online.
+- Saat jaringan putus, balasan forum yang dikirim disimpan dulu di antrean offline.
+- Saat online kembali, ekstensi otomatis mengirim balasan pending, lalu menyegarkan data mata kuliah dan forum.
+- Tab Tugas juga memakai cache offline sebagai cadangan bila pengambilan forum gagal.
+
+### Pengaturan
+- Sakelar **Simpan Materi & Forum Offline** di Pengaturan untuk mengaktifkan atau menonaktifkan fitur ini.
+- Status menampilkan jumlah mata kuliah tersimpan, waktu sinkron terakhir, dan jumlah balasan yang menunggu dikirim.
+
+### Catatan rilis ini
+- Versi: `2.2`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.1 — Pengaturan pindah ke header panel
 
 ### Panel utama
