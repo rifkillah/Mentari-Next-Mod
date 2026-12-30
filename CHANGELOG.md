@@ -7,7 +7,7 @@
 - Pilihan **Nonaktif** untuk mematikan wallpaper. Ada kolom cari untuk menyaring nama tema.
 - Wallpaper animasi tampil sebagai latar seluruh halaman `mentari.unpam.ac.id` sampai akar (halaman awal, mata kuliah, forum, dan halaman lain), dengan latar `html`/`body`/root dibuat transparan agar wallpaper terlihat.
 - Pilihan tema tersimpan di `localStorage` (`mentari_ascii_theme`) dan diterapkan lagi saat halaman dimuat.
-- Kredit: wallpaper ASCII oleh `erlttt0/antigravity-ascii-wallpapers` (lisensi MIT, Copyright (c) 2026 Mix4o445). Kode skennya ada di `src/content/ascii-wallpapers.js` dan tidak di-obfuscate pada build publik.
+- Kredit: wallpaper ASCII oleh `erlttt0/antigravity-ascii-wallpapers` (lisensi MIT, Copyright (c) 2026 Mix4o445). Kode skennya disatukan di `token.js` (blok `KEEP_PLAIN`) supaya selalu dimuat tanpa file terpisah, dan blok itu tidak di-obfuscate pada build publik.
 
 ### Catatan rilis ini
 - Versi: `2.5`.
