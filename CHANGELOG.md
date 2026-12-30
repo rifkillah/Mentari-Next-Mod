@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.4 — Modul offline disatukan ke skrip utama
+
+### Perbaikan "Modul offline belum siap"
+- Kode modul offline sekarang disatukan di `token.js`, jadi tidak bergantung pada file `offline.js` yang terpisah.
+- Sakelar dan tombol **Sinkronkan Sekarang** tetap berfungsi walaupun `offline.js` gagal dimuat.
+- Status di Pengaturan tidak lagi tertahan di tulisan "Memuat status offline...".
+
+### Catatan rilis ini
+- Versi: `2.4`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.3 — Mode offline otomatis tanpa tab Offline
 
 ### Tab Offline dihapus
