@@ -1,5 +1,14 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.11 — Teks kredit di panel tema dihapus
+
+### Panel Pengaturan
+- Teks "Wallpaper ASCII oleh erlttt0/antigravity-ascii-wallpapers (MIT)" di bagian bawah daftar tema dihapus.
+
+### Catatan rilis ini
+- Versi: `2.11`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.10 — Efek hover biru dihapus, kotak tetap ikut tema
 
 ### Efek latar saat kursor di atas kartu
