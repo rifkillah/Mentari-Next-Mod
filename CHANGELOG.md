@@ -1,5 +1,17 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.13 — Materi offline bisa dibuka tanpa internet
+
+### Mode Offline
+- Saat internet mati dan halaman MENTARI gagal dibuka, ekstensi otomatis membuka halaman **Materi Offline** berisi mata kuliah, materi, dan forum yang sudah tersimpan.
+- Tombol **Materi Offline** ditambahkan di popup ekstensi untuk membuka halaman itu kapan saja.
+- Di halaman Materi Offline ada pencarian, daftar pertemuan, topik dan balasan forum, serta info balasan tertunda.
+- Data offline disalin ke penyimpanan ekstensi setiap kali data tersimpan di halaman MENTARI.
+
+### Catatan rilis ini
+- Versi: `2.13`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.12 — Kata "ASCII" dihapus dari panel tema
 
 ### Panel Pengaturan
