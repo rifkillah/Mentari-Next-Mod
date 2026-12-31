@@ -1,5 +1,21 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.10 — Efek hover biru dihapus, kotak tetap ikut tema
+
+### Efek latar saat kursor di atas kartu
+- Latar biru yang muncul di belakang kartu saat kursor memilih kartu sekarang dihilangkan.
+- Sebagai gantinya, kartu menampilkan garis tipis warna aksen tema saat disentuh kursor.
+- Kotak tengah tetap semi-transparan dengan efek blur sesuai tema.
+
+### Perbaikan tema lain
+- Kotak berwarna (misalnya biru) dan kotak putih transparan sekarang ikut diwarnai sesuai tema, bukan dibiarkan memakai warna halaman.
+- Saat halaman digulir, tema dipasang ulang sehingga warna tidak tertinggal.
+- Saat memilih **Nonaktif**, semua efek asli halaman kembali seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.10`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.9 — Warna kotak tidak lagi tertimpa warna bawaan halaman
 
 ### Kotak mengikuti tema
