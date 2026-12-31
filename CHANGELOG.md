@@ -1,5 +1,21 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.7 — Kontras teks dan kotak kustom ikut tema
+
+### Teks dan ikon selalu jelas
+- Teks atau ikon yang warnanya menyatu dengan latar (misalnya tulisan putih di tema terang atau tulisan hitam di tema gelap) otomatis diganti ke warna teks tema.
+- Warna teks asli yang masih kontras (misalnya judul biru) tetap dipertahankan.
+- Warna placeholder dan isi kolom input juga mengikuti tema.
+
+### Kotak yang belum bertema
+- Kotak atau kartu berlatar gelap/terang yang tidak memakai kelas MUI standar (kartu kustom, header, sidebar, dan pembungkus halaman) sekarang ikut diberi latar semi-transparan sesuai tema.
+- Pembungkus halaman berlatar penuh dibuat transparan agar wallpaper terlihat.
+- Saat memilih **Nonaktif**, warna dan gaya asli halaman dikembalikan seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.7`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.6 — Kotak dan kartu menyesuaikan tema wallpaper ASCII
 
 ### Tampilan kotak mengikuti tema
