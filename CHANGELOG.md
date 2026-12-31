@@ -1,5 +1,17 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.9 — Warna kotak tidak lagi tertimpa warna bawaan halaman
+
+### Kotak mengikuti tema
+- Aturan tema pada kotak kustom sekarang memakai selektor yang lebih kuat dan juga menulis gaya penting langsung ke elemen.
+- Jika halaman mengganti gaya elemen secara otomatis, perubahan itu terdeteksi lalu tema dipasang ulang.
+- Kotak tidak lagi berubah menjadi biru atau warna bawaan halaman; warnanya mengikuti tema yang dipilih.
+- Saat memilih **Nonaktif**, semua gaya dikembalikan seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.9`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.8 — Perbaikan kotak yang kembali gelap setelah halaman diperbarui
 
 ### Kotak tetap bertema
