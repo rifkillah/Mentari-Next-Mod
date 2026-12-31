@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.14 — Perlindungan build publik ditingkatkan
+
+### Build Publik
+- Obfuscation JavaScript diperkuat ke level tertinggi: control flow flattening penuh, dead code lebih banyak, transformasi pemanggilan string array penuh, indeks string array heksadesimal, pemecahan string lebih rapat, dan pemeriksaan debug lebih sering.
+- Build publik tetap memakai enkripsi string RC4, self-defending, anti-debug, transformasi kunci objek, dan penyamaran nama identifier.
+- Build privat di repo sumber tetap polos dan hanya dipakai untuk pengembangan.
+
+### Catatan rilis ini
+- Versi: `2.14`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.13 — Materi offline bisa dibuka tanpa internet
 
 ### Mode Offline
