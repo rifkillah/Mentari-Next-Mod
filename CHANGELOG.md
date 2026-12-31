@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.12 — Kata "ASCII" dihapus dari panel tema
+
+### Panel Pengaturan
+- Judul "Tema Wallpaper ASCII" menjadi "Tema Wallpaper".
+- Deskripsi tidak lagi menyebut "ASCII".
+
+### Catatan rilis ini
+- Versi: `2.12`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.11 — Teks kredit di panel tema dihapus
 
 ### Panel Pengaturan
