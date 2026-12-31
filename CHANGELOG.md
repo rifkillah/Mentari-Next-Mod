@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.8 — Perbaikan kotak yang kembali gelap setelah halaman diperbarui
+
+### Kotak tetap bertema
+- Penanda tema pada kotak kustom sekarang memakai atribut dan aturan CSS `!important`, jadi tidak hilang walaupun halaman memperbarui gaya elemen secara otomatis.
+- Teks yang sebelumnya menjadi gelap di atas kotak gelap sekarang ikut diperbaiki dengan cara yang sama.
+- Saat memilih **Nonaktif**, semua penanda dihapus dan tampilan kembali seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.8`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.7 — Kontras teks dan kotak kustom ikut tema
 
 ### Teks dan ikon selalu jelas
