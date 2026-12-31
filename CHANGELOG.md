@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.15 — Paket khusus Microsoft Edge dan perbaikan validasi
+
+### Paket Edge
+- Ditambahkan paket `Mentari-Next-Mod-edge.zip` (obfuscated, tanpa password) khusus diunggah ke Microsoft Edge Add-ons.
+- Paket Edge hanya tersedia di rilis repo sumber privat, tidak masuk ke repo publik.
+- Referensi file `src/content/ascii-wallpapers.js` yang sudah tidak ada dihapus dari manifest dan pemuat script, sehingga validasi paket Edge lolos.
+
+### Catatan rilis ini
+- Versi: `2.15`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.14 — Perlindungan build publik ditingkatkan
 
 ### Build Publik
