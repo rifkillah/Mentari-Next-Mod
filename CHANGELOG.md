@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.21 — Cari Balasan hanya di halaman topik
+
+### Perbaikan
+- Kotak **Cari Balasan di Diskusi Ini** sekarang hanya muncul di halaman topik diskusi (`/forum/<id>/topics/<id>`).
+- Di halaman daftar forum, kotak itu tidak lagi ditampilkan karena halaman itu bukan halaman topik.
+
+### Catatan rilis ini
+- Versi: `2.21`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.20 — Dua kotak kustom ikut tema
 
 ### Perbaikan
