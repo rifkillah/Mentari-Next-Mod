@@ -1,5 +1,17 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.16 — Dukungan kunci API Gemini format baru (AQ.)
+
+### Perbaikan
+- Kunci API Gemini baru dari Google AI Studio (format `AQ.`) sekarang diterima. Sebelumnya kunci ditolak karena hanya menerima awalan lama.
+- Semua permintaan ke Gemini kini mengirim kunci lewat header `x-goog-api-key`, bukan di URL. Format `AQ.` hanya bekerja dengan cara ini.
+- Spasi dan karakter tak terlihat yang ikut tersalin dari kunci API dibersihkan otomatis.
+- Teks validasi dan placeholder tidak lagi menyebut awalan kunci lama.
+
+### Catatan rilis ini
+- Versi: `2.16`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.15 — Paket khusus Microsoft Edge dan perbaikan validasi
 
 ### Paket Edge
