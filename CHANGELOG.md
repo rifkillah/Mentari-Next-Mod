@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.18 — Posisi kotak cari balasan diperbaiki di situs asli
+
+### Perbaikan
+- Kotak **Cari Balasan di Diskusi Ini** sekarang tampil penuh selebar daftar balasan di atas postingan pertama, tidak lagi menghimpit postingan atau berada di luar daftar saat halaman baru dimuat.
+- Kotak menempel di bawah header forum saat halaman di-scroll, mengikuti posisi bar atas situs yang bisa sembunyi.
+- Jumlah balasan diperbarui otomatis setelah semua balasan selesai dimuat.
+
+### Catatan rilis ini
+- Versi: `2.18`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.17 — Pencarian balasan di forum diskusi
 
 ### Fitur Baru
