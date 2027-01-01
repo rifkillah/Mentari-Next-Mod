@@ -1,5 +1,16 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.19 — Sakelar on/off Cari Balasan Forum di Pengaturan
+
+### Fitur Baru
+- Di **Pengaturan** bagian **Tampilan & Fitur Bantuan** sekarang ada sakelar **Cari Balasan Forum**.
+- Jika dimatikan, kotak pencarian balasan tidak ditampilkan di halaman forum dan semua balasan tampil normal kembali.
+- Jika dinyalakan lagi, kotak pencarian langsung muncul kembali tanpa perlu memuat ulang halaman.
+
+### Catatan rilis ini
+- Versi: `2.19`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.18 — Posisi kotak cari balasan diperbaiki di situs asli
 
 ### Perbaikan
