@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.20 — Dua kotak kustom ikut tema
+
+### Perbaikan
+- Kotak **Cari Balasan di Diskusi Ini** dan **Catatan Pribadi untuk Mata Kuliah Ini** sekarang menyesuaikan warna dengan tema yang sedang aktif: tema terang, tema gelap, maupun semua tema wallpaper ASCII.
+- Warna latar, garis tepi, teks, kotak input, dan area catatan mengikuti warna tema, jadi tidak lagi hitam tetap dan tetap terbaca di semua tema.
+
+### Catatan rilis ini
+- Versi: `2.20`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.19 — Sakelar on/off Cari Balasan Forum di Pengaturan
 
 ### Fitur Baru
