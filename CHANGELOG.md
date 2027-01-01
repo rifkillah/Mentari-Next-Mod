@@ -1,5 +1,17 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.17 — Pencarian balasan di forum diskusi
+
+### Fitur Baru
+- Di halaman forum diskusi sekarang ada kotak **Cari Balasan di Diskusi Ini**.
+- Ketik kata atau nama penulis untuk menyaring balasan yang cocok, tanpa perlu scroll jauh.
+- Kata yang dicari disorot, dan tombol panah atas/bawah (atau Enter / Shift+Enter) melompat ke hasil berikutnya atau sebelumnya.
+- Tombol **Hapus** mengembalikan semua balasan seperti semula.
+
+### Catatan rilis ini
+- Versi: `2.17`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.16 — Dukungan kunci API Gemini format baru (AQ.)
 
 ### Perbaikan
