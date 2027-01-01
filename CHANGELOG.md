@@ -1,5 +1,15 @@
 # Pembaruan — Mentari Next (Mod)
 
+## v2.22 — Catatan Pribadi hanya di halaman topik
+
+### Perbaikan
+- Kotak **Catatan Pribadi untuk Mata Kuliah Ini** sekarang hanya muncul di halaman topik diskusi (`/forum/<id>/topics/<id>`).
+- Di halaman mata kuliah dan halaman daftar forum, kotak itu tidak lagi ditampilkan.
+
+### Catatan rilis ini
+- Versi: `2.22`.
+- dibuat oleh **Rifkillah Muliya Al-faris**.
+
 ## v2.21 — Cari Balasan hanya di halaman topik
 
 ### Perbaikan
